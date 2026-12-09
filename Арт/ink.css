@@ -1,0 +1,227 @@
+#bleed,body.night #bleed{background:none;filter:none}
+html.flat #land{background:url(карта-2026-12-09.webp) center/100% 100%}
+.vista{width:100%;aspect-ratio:3.1;background:url(слои/scroll.webp) no-repeat center top/100% auto;mix-blend-mode:multiply;margin:10px 0 18px;mask-image:linear-gradient(transparent,black 10%,black 89%,transparent)}
+[data-place=jiuzhaigou] .vista{background-position:center 50%}
+[data-place=emei] .vista{background-position:center bottom}
+.night .vista{mix-blend-mode:normal;filter:brightness(.79) saturate(.8);mask-image:radial-gradient(ellipse 66% 64%,#000 46%,transparent 86%)}
+#clouds{transition:opacity .7s}#mood{transition:none}
+.vista{flex:none}
+.spot .leader{background:#75342699}
+.night .spot .leader{background:#e8c69cb3}
+body.night.detail h3,body.night #total{color:#ea9a7d}
+body.night .spot.active span{color:#fff3dc;background:#922f23}
+.night .vista{mask-image:linear-gradient(transparent,#000 17%,#000 82%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
+/* Foreground lies behind labels and outside picking. */
+#spirits{position:absolute;pointer-events:none;inset:auto 0 -1% 70px;height:53%;background:url(слои/spirits.webp) center bottom/100% 100% no-repeat;mix-blend-mode:multiply}
+.night #spirits{mix-blend-mode:multiply;filter:grayscale(1) brightness(1.22)}
+#marks .spot .pin{left:0;top:0;width:var(--diameter);height:var(--diameter);transform:translate(-50%,-50%);border:0;outline:0;background:none;box-shadow:none;color:#211e19}
+#marks .pin svg{width:100%;height:100%;display:block;pointer-events:none}
+.night #marks .spot .pin{color:#f6ead1}
+#marks .spot.active .pin{color:#bd3521}
+.night #marks .spot.active .pin{color:#ff6949}
+.spot.active .pin::after{content:"";position:absolute;inset:-3px;border:1px solid currentColor;border-radius:49% 45% 51% 47%;animation:echo 4.8s ease-out infinite;pointer-events:none}
+@keyframes echo{from{transform:scale(.7);opacity:.85}75%,to{transform:scale(1.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){.spot.active .pin::after{display:none}}
+@media(max-width:800px),(max-aspect-ratio:1/1){#spirits{left:0;height:32%;background-size:120% auto}}
+#credit{padding:2px 5px;background:var(--paper);border-radius:2px}
+.night #credit{color:#c4b8a7}
+.vista{display:none}
+#spirits{filter:grayscale(1) sepia(.24) hue-rotate(125deg) saturate(.72)}
+
+
+#marks .pin{--silk:#fff5df}
+.night #marks .pin{--pigment:#f5e8cb;--silk:#19262c}
+#marks .spot.active .pin{--pigment:#bf3821;--silk:#fff1ce}
+.night #marks .spot.active .pin{--pigment:#ff7855;--silk:#281912}
+#view .spot span{transition:none}
+/* Сравнение двух композиций только в карточках с живописью */
+body[data-layout=moon]{--art-w:100vw;--ink-text:#30261c;--rust:#8b3420;--column:clamp(335px,30vw,490px);--gutter:4vw}
+.painted-scroll canvas{width:100%;height:100%;display:block}
+body[data-layout=moon] aside{inset:0 auto 0 0;width:var(--art-w);height:100%;padding:5vh 0 4vh var(--gutter);border:0;background:linear-gradient(90deg,#f2f1e9f7,#f2f1e9e8 calc(var(--column)*.72),#efeee5c9 calc(var(--column) + 2vw),transparent calc(var(--column) + 16vw));color:var(--ink-text)}
+body[data-layout=moon] aside :is(header,footer,#panel){width:var(--column);max-width:100%;color:var(--ink-text)}
+body[data-layout=moon] #panel{flex:1;min-height:0;margin:3vh 0 1vh;padding:0 12px 0 0;display:block;scrollbar-width:thin}
+body[data-layout=moon] #panel :is(.back,.row){position:static;background:none;color:var(--rust);border-color:#71331650}
+body[data-layout=moon] #panel h2{color:var(--ink-text);font-size:clamp(32px,3.3vw,60px);line-height:1.08;overflow-wrap:anywhere}
+body[data-layout=moon] #panel :is(h3,a,button),body[data-layout=moon] aside footer :is(button,small),body[data-layout=moon] aside header .seal{color:var(--rust);border-color:#8b342075}
+body[data-layout=moon] #panel article{padding-bottom:10px;color:var(--ink-text);font-size:clamp(16px,1.16vw,20px);line-height:1.52}
+body[data-layout=moon] #panel .row{margin-top:16px}
+body[data-layout=moon] :is(#split,#vignette,.card-art,nav,#credit){display:none}
+
+.vision-tools{position:fixed;z-index:7;right:2vw;top:4vh;display:flex;align-items:flex-end;flex-direction:column;gap:8px}
+.vision-tools div{background:#fff1d9e8;border:1px solid #93674255;border-radius:22px;padding:3px}
+.vision-tools button,body.night .vision-tools button{font:14px Georgia,serif;color:#482f21;padding:9px 15px;border-radius:20px}
+.vision-tools button[aria-pressed=true],body.night .vision-tools button[aria-pressed=true]{background:#893725;color:#fff1d9}
+.vision-tools button:hover{ text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){.painted-scroll canvas{animation:inkOpen .8s ease-out both}}
+@keyframes inkOpen{from{opacity:0}to{opacity:1}}
+
+@media(max-width:900px),(max-aspect-ratio:1/1){
+ body[data-layout=moon]{--art-w:100vw;--column:92vw}
+ body[data-layout=moon] aside{padding:0 4vw 2vh;justify-content:flex-end;background:linear-gradient(transparent 27%,#f2f1e9ef 47%,#f2f1e9f5)}
+ body[data-layout=moon] aside :is(header,footer){display:none}
+ body[data-layout=moon] #panel{flex:none;height:55%;margin:0}
+
+ .vision-tools{top:1.5vh;left:2vw;right:2vw;flex-direction:row;align-items:center;justify-content:flex-end}
+ .vision-tools button,body.night .vision-tools button{padding:8px;font-size:13px}
+}
+body[data-layout=moon] .painted-scroll{position:fixed;inset:0;pointer-events:none;background:#e4e6df}
+body[data-layout=moon] #view{z-index:5;pointer-events:auto;touch-action:none}
+body[data-layout=moon] #view :is(.leader,#spirits,#world,#veil){display:none!important}
+body[data-layout=moon] #globe{mask:none}
+body[data-layout=moon] .spot:before{inset:-11px}
+body[data-layout=moon] .spot:is(:hover,:focus-visible){z-index:9}
+body[data-layout=moon] .spot:is(:hover,:focus-visible) .pin svg{scale:1.28}
+body[data-layout=moon] .spot:focus-visible .pin{outline:2px solid var(--red)!important}
+body[data-layout=scroll] .painted-scroll{display:none}
+body[data-layout=scroll] aside{background:linear-gradient(125deg,#717c7212,transparent 45%),var(--paper);border-right:1px solid #a68b60}
+body[data-layout=scroll] aside:after{content:"";position:absolute;inset:0 5px 0 auto;border-right:1px solid #a68b6055;pointer-events:none}
+body[data-layout=scroll] #panel{padding-right:2.5vw}
+body[data-layout=scroll] #panel h2{font-size:clamp(28px,2.4vw,40px)}
+body[data-layout=scroll] .card-art{display:none}
+body[data-layout=scroll] .vision-tools{right:3vw}
+
+/* Лист из атласа. Бумажное поле и живая карта имеют один контур. */
+.arrival{position:absolute;width:450px;height:300px;top:-150px;left:-225px;pointer-events:none;mask-image:radial-gradient(ellipse,#000 38%,transparent 71%)}
+.painted-scroll canvas{position:absolute;inset:0}
+body[data-layout=moon]{--mw:clamp(265px,23vw,370px);--mh:clamp(174px,24vh,262px);--cut:polygon(0 1%,16% 0,28% 1%,53% 0,83% 1%,99.8% 0,99.3% 23%,100% 52%,99.5% 72%,100% 99%,79% 100%,59% 99%,39% 100%,13% 99%,0 100%,.5% 68%,0 44%,.5% 21%)}
+body[data-layout=moon] #view,body[data-layout=moon]::after{position:fixed;inset:auto 3vw 5vh auto;width:var(--mw);height:var(--mh);clip-path:var(--cut);border-radius:0;box-shadow:none;animation:none}
+body[data-layout=moon]::after{content:"";z-index:4;pointer-events:none;background:linear-gradient(122deg,#d0cfc3,#f3f2eb 38%,#d9d8cb 80%,#f8f6ec);padding:8px;margin:-8px;box-sizing:content-box;outline:1px solid #945e39;outline-offset:-6px}
+body[data-layout=moon] #view{outline:1px solid #a87c47;outline-offset:-2px}
+body[data-layout=moon] .vista{display:none}
+.vision-tools div{display:flex;gap:3px;border-radius:3px 1px 5px 2px;padding:5px;background:linear-gradient(116deg,#eeede4,#faf9f2 56%,#dadbd1);outline:1px solid #95663775;outline-offset:-4px;box-shadow:0 3px 12px #29160229}
+.vision-tools button,body.night .vision-tools button{border-radius:0;display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:.02em}
+.vision-tools button:before{content:"";width:21px;height:18px;background:currentColor;clip-path:polygon(0 20%,31% 0,68% 18%,100% 0,100% 80%,68% 100%,31% 82%,0 100%,0 20%,8% 24%,8% 87%,27% 76%,27% 12%,8% 24%,0 20%,31% 0,36% 12%,36% 75%,63% 88%,63% 25%,36% 12%,31% 0,68% 18%,73% 25%,73% 88%,93% 76%,93% 13%,73% 25%,68% 18%,31% 0)}
+.vision-tools button[data-layout=moon]:before{clip-path:polygon(0 91%,28% 27%,41% 48%,62% 0,100% 91%,63% 31%,50% 65%,63% 91%,28% 52%,12% 91%)}
+.vision-tools button[aria-pressed=true],body.night .vision-tools button[aria-pressed=true]{background:linear-gradient(108deg,#7b261c,#ad452b 58%,#8d3321);clip-path:polygon(1% 5%,39% 0,98% 4%,100% 91%,73% 99%,0 96%)}
+.vision-tools button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+body aside header #atlasHome{position:static;pointer-events:auto;display:flex;align-items:center;gap:14px;width:auto;padding:0;margin:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
+#atlasHome:hover .seal{transform:rotate(3deg)}
+body.detail aside footer{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-right:8px;container-type:inline-size}
+body.detail aside footer button{padding:8px 10px;gap:5px;white-space:nowrap;font-size:14px;min-height:38px;justify-content:center}
+body.detail aside footer .step{font:26px/1 Georgia;padding:0;width:38px}
+body.detail aside footer #total{display:none}
+body.detail aside article{padding-bottom:8px}
+@container(max-width:325px){body.detail aside footer button{padding:6px;font-size:13px}body.detail aside footer .step{width:32px}}
+@media(max-width:900px),(max-aspect-ratio:1/1){
+ body[data-layout=moon]{--mw:min(43vw,220px);--mh:min(19vh,145px)}
+ body[data-layout=moon] #view,body[data-layout=moon]::after{inset:10vh 4vw auto auto}
+ body.detail aside header,body[data-layout=moon] aside header{display:flex;font-size:10px;letter-spacing:.12em;margin:7px 0}
+ body.detail aside header .seal{font-size:16px}
+ body[data-layout=moon] #panel{flex:0 1 43%;margin-bottom:6px}
+ body[data-layout=moon] aside footer{display:flex}
+ body[data-layout=moon] aside{background:linear-gradient(transparent 27%,#f2f1e9f5 44%,#f2f1e9)}
+ body.detail aside footer{padding:0;margin:0}
+ body.detail aside{padding-bottom:1vh}
+ .vision-tools button,body.night .vision-tools button{font-size:14px}
+}
+body[data-layout=scroll] .spot.active .pin::after{display:none}
+/* Две группы на одной линии, прокрутка статьи без системной дорожки. */
+body.detail aside footer{flex-wrap:nowrap;padding-right:0}
+body.detail aside footer #about + .step{margin-inline-start:auto}
+body[data-layout=scroll] aside footer{margin-right:2.5vw}
+body.detail aside #panel,body[data-layout=moon] aside #panel{scrollbar-width:none}
+body.detail aside #panel::-webkit-scrollbar{display:none}
+@container(max-width:280px){body.detail aside footer button{font-size:12px;padding:4px}body.detail aside footer .step{width:26px}}
+body[data-layout=moon] #marks .spot span{font:600 11px/1.12 Georgia,serif;padding:2px 3px;letter-spacing:0;white-space:nowrap;pointer-events:auto}
+body[data-layout=moon] #marks .spot.active{z-index:4}
+body[data-layout=moon] #marks .spot.active span{font-size:12px}
+body[data-layout=moon] #marks .spot:is(:hover,:focus-visible){z-index:10}
+body[data-layout=moon] #marks .spot:is(:hover,:focus-visible) span{visibility:visible!important;background:var(--paper);color:var(--red);text-shadow:none;-webkit-text-stroke:0}
+.vision-tools div{border:0;outline:none;box-shadow:none;background:#f4f3ebed;padding:2px;gap:0}
+.vision-tools button,body.night .vision-tools button{border:0;box-shadow:none;outline-offset:-3px}
+.unity-pics{display:flex;gap:6px;align-items:flex-start;margin:12px 0 16px}
+.unity-pics a{flex:1;min-width:0;cursor:zoom-in}
+.unity-pics img{width:100%;height:auto;max-height:34vh;object-fit:contain;object-position:left;display:block}
+.unity-pics a:only-child img{width:auto;max-width:100%}
+body[data-layout=moon] #mood{opacity:0}
+html.flat body[data-layout=moon] #mood{opacity:1}
+
+#atlasPhoto{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:72px 4vw 4vh;background:transparent;border:0;cursor:zoom-out;overflow:hidden}
+#atlasPhoto[open]{display:grid;place-items:center}
+#atlasPhoto::backdrop{background:rgba(16,19,21,.93)}
+#atlasPhoto img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+#atlasPhoto button{position:absolute;right:4vw;top:14px;min-height:44px;background:#faf5eb;color:#722e21;padding:8px 18px;font:18px Georgia,serif;border:0;border-radius:4px;cursor:pointer}
+#atlasPhoto button:focus-visible{outline:2px solid white;outline-offset:3px}
+
+/* Превью вступления на главном экране */
+#panel .filmPreview{width:100%;aspect-ratio:2.08;position:relative;display:block;margin:0 0 21px;background:#eee9e2 url(фильм/1.webp) center top/100% auto no-repeat;color:#862f23;text-align:left}
+#panel .filmPreview span{display:inline-flex;flex-direction:column;align-items:flex-start;gap:7px;padding-left:7%;font:15px Georgia,serif}
+#panel .filmPreview span:before{content:'';width:30px;height:30px;background:currentColor;clip-path:polygon(10% 5%,93% 50%,10% 95%);transition:transform .3s}
+#panel .filmPreview:hover span:before{transform:translateX(4px)}
+@media(max-width:800px),(max-aspect-ratio:1/1){#panel .filmPreview{max-width:235px;margin-bottom:12px}}
+
+/* Телефон. В портрете рисунок заканчивается у начала статьи. */
+@media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px){
+ body.detail aside footer{gap:5px;margin:0;flex:none}
+ body.detail aside footer button{min-height:44px;font-size:13px;padding:5px 7px}
+ body.detail aside footer .step{flex:0 0 44px;width:44px;padding:0}
+ body.detail aside #panel{min-height:0;margin:4px 0 8px;padding:0;overscroll-behavior:contain}
+ body.detail aside #panel .back{position:static;padding:5px 0;margin:0 0 6px}
+ body.detail aside header{flex:none;margin:5px 0}
+ .vision-tools{left:auto;top:8px;right:10px;width:max-content}
+ .vision-tools button,body.night .vision-tools button{min-height:44px;font-size:14px;padding:6px 9px}
+ body.detail #split{display:none}
+}
+@media(max-width:599px),(max-aspect-ratio:1/1){
+ body.detail aside,body[data-layout=moon] aside{inset:auto 0 0;width:100%;height:48%;padding:5px 4vw max(8px,env(safe-area-inset-bottom))}
+ body.detail[data-layout=scroll] #view{inset:0 0 48%}
+ body[data-layout=moon]{--mw:min(35vw,205px);--mh:min(14vh,142px)}
+ body[data-layout=moon] .painted-scroll{inset:0 0 48%}
+ body[data-layout=moon] aside{background:#f2f1e9}
+ body[data-layout=moon] aside:before{content:'';position:absolute;inset:-26px 0 100%;background:linear-gradient(transparent,#f2f1e9)}
+ body[data-layout=moon] #view,body[data-layout=moon]::after{inset:72px 4vw auto auto}
+ body.detail aside #panel{flex:1;height:auto}
+ body.detail aside footer{padding:0}
+ body.detail aside #panel h2{font-size:clamp(25px,7vw,32px)}
+}
+@media(max-width:355px){
+ body.detail aside footer button{font-size:12px;padding:4px}
+}
+/* При небольшой высоте боковая колонка оставляет всю высоту для карты. */
+@media(min-width:600px) and (orientation:landscape) and (max-width:900px),(min-width:600px) and (max-width:1000px) and (max-height:540px){
+ body{--side:clamp(300px,39vw,355px)}
+ body:not(.spread) aside,body.detail[data-layout=moon] aside{inset:0 auto 0 0;width:var(--side);height:100%;padding:5px 10px 8px;background:var(--paper)}
+ body.detail[data-layout=moon] aside{background:#f2f1e9}
+ body:not(.spread):not([data-layout=moon]) #view{inset:0 0 0 var(--side);display:block}
+ body #split,body #vignette,body #credit{display:none}
+ body:not(.spread) aside #panel{flex:1;height:auto;min-height:0;margin:4px 0 7px;padding:0}
+ body:not(.spread) aside footer{flex-wrap:nowrap;margin:0;padding:0}
+ body:not(.spread) aside footer button{padding:4px 6px;font-size:12px;min-height:44px}
+ body.detail aside footer .step{font-size:26px}
+ body:not(.spread) aside #panel h2{font-size:25px;overflow-wrap:anywhere}
+ body:not(.spread) aside header{display:flex;font-size:10px;margin:4px 0}
+ body:not(.spread) aside header .seal{font-size:16px}
+ body:not(.spread) aside h1{font-size:34px}
+ body:not(.spread) aside .filmPreview{max-width:190px}
+ body[data-layout=moon] .painted-scroll{inset:0 0 0 var(--side)}
+ body[data-layout=moon]{--mw:clamp(110px,18vw,180px);--mh:clamp(86px,26vh,138px);--column:100%}
+ body[data-layout=moon] #view,body[data-layout=moon]::after{inset:auto 16px 16px auto}
+}
+/* На телефоне видны только доступный следующий ракурс и одна колонка масштаба. */
+@media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px){
+ body:not([data-layout=moon]) nav{
+   --sheet:#fcf9f0f2;--keys:max(68px,calc(50% - 70px));
+   position:fixed;inset:10px 10px auto auto;transform:none;z-index:7;
+   background:var(--sheet);border:0;border-radius:4px
+ }
+ body.night:not([data-layout=moon]) nav{--sheet:#211e1af5}
+ body nav button,body nav .seg button{height:44px;width:44px;padding:0}
+ body nav .seg{border:0;border-left:1px solid #977b6240}
+ body nav .seg button{width:64px;font-size:12px;border:0}
+ body nav .seg button[aria-pressed=true]{display:none}
+ body nav .map-key{position:fixed;right:10px;top:var(--keys);background:var(--sheet);border:0;border-radius:4px}
+ body nav .plus{border-radius:4px 4px 0 0}
+ body nav .minus{top:calc(var(--keys) + 44px);border-radius:0 0 4px 4px;border-top:1px solid #977b6240}
+ body nav .reset{top:calc(var(--keys) + 96px)}
+ body nav .map-key:active{box-shadow:inset 0 0 0 22px #94624226}
+ body[data-layout=scroll] .vision-tools{right:128px;left:auto;top:8px;transform:none}
+}
+@media(max-width:599px),(max-aspect-ratio:1/1){
+ body[data-layout=scroll] .vision-tools{left:10px;right:auto}
+ body:not([data-layout=moon]) nav{--keys:max(60px,calc(35% - 70px))}
+ body.detail[data-layout=scroll] nav{--keys:max(60px,calc(26% - 70px))}
+ body.list nav{display:none}
+}
+@media(max-width:355px){
+ body .vision-tools div button:before{display:none}
+}

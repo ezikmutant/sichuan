@@ -1,0 +1,46 @@
+#inkFilm{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;color:#282725;background:#f3eee6;font:18px Georgia,serif;--red:#913d2f}
+#inkFilm::backdrop{background:transparent}
+#inkFilm canvas{position:absolute;inset:0;width:100%;height:100%}
+#inkFilm .filmTitle,#inkFilm .filmLine{position:absolute;left:6.5%;top:46%;transform:translateY(-50%);width:32%;text-shadow:0 0 7px #f7f2eb,0 0 14px #f7f2eb}
+#inkFilm .filmLine{font:clamp(21px,2.04vw,42px)/1.42 Georgia,serif;text-wrap:balance}
+#inkFilm .filmTitle i{font:clamp(24px,2.5vw,46px) 'Songti SC',serif;color:#983b2d;letter-spacing:.28em}
+#inkFilm h1{font:normal clamp(48px,6.6vw,124px)/1.1 Georgia,serif;letter-spacing:-.05em;margin:.12em 0 .45em}
+#inkFilm button{font:16px Georgia,serif;min-height:44px;padding:8px 14px;color:#422f29;background:#f7f2e9df;border:0;cursor:pointer}
+
+#inkFilm .exitFilm{position:absolute;top:3%;right:3%}
+#inkFilm button:hover{background:#743127;color:white}
+#inkFilm .transport{display:none;align-items:center;position:absolute;bottom:2.5%;left:3%;right:3%}
+#inkFilm.running .transport{display:flex}
+#inkFilm .filmTitle{pointer-events:none}
+#inkFilm input{appearance:none;min-width:40px;height:40px;flex:1;background:linear-gradient(to right,#943826 var(--played),#8e786c80 var(--played)) center/100% 3px no-repeat;cursor:pointer;filter:none;box-shadow:none}
+#inkFilm input::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:#913326;border:1px solid #fcf2dc}
+
+#prologue #inkFilm .transport,#prologue #inkFilm .exitFilm{display:none}
+@media(max-aspect-ratio:117/100){
+ #inkFilm .filmTitle,#inkFilm .filmLine{top:72%;left:7%;width:86%;text-align:center}
+ #inkFilm .filmLine{font-size:clamp(18px,3vh,28px)}
+
+ #inkFilm h1{font-size:min(12vw,7vh)}
+}
+@media(min-aspect-ratio:117/100) and (max-aspect-ratio:165/100){
+ #inkFilm .filmLine,#inkFilm .filmTitle{background:radial-gradient(ellipse,#f3eee6de 32%,transparent 73%);padding:10% 6%;left:0;width:47%;box-sizing:border-box}
+}
+
+#inkFilm .transport{gap:0}
+#inkFilm .transport input{margin:0 0 0 clamp(8px,1vw,20px)}
+#inkFilm .transport button{display:grid;place-items:center;flex:0 0 44px;width:44px;padding:0;background:transparent;border:0;box-shadow:none;color:#332d27}
+#inkFilm .transport button:hover{color:var(--red)}
+#inkFilm .transport button:focus-visible{outline:1px solid var(--red);outline-offset:-5px;border-radius:50%}
+#inkFilm .audioFilm[aria-pressed="true"] .off,#inkFilm .audioFilm[aria-pressed="false"] .on,
+#inkFilm .pauseFilm.paused .stop,#inkFilm .pauseFilm:not(.paused) .play{display:none}
+#inkFilm .filmClock{flex:none;white-space:nowrap;margin-inline:8px 2px;color:#332d27;font:14px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#inkFilm .transport input{min-width:0;flex:1}
+@media(max-width:420px){#inkFilm .filmClock{font-size:12px;margin-inline:3px}}
+#inkFilm .filmSound{display:flex;align-items:center;flex:none;--length:clamp(72px,7vw,100px)}
+#inkFilm .volumeSlot{width:0;opacity:0;overflow:hidden;transition:width .18s ease-out,opacity .14s ease}
+#inkFilm .filmSound:is(.expanded,:not(.byPointer):has(:focus-visible)) .volumeSlot{width:calc(var(--length) + 10px);opacity:1}
+#inkFilm .transport .effectsVolume{display:block;width:var(--length);height:44px;margin:0 6px 0 4px;padding:0;background-size:100% 3px;touch-action:none}
+#inkFilm .effectsVolume:focus-visible{outline:1px solid var(--red);outline-offset:-2px}
+#inkFilm .audioFilm[aria-pressed=false]+.volumeSlot input{opacity:.68}
+@media(max-width:420px){#inkFilm .filmSound{--length:60px}}
+@media(prefers-reduced-motion:reduce){#inkFilm .volumeSlot{transition:none}}
