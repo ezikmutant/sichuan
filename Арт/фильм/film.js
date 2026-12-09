@@ -196,7 +196,7 @@
  movie.innerHTML=`<canvas aria-hidden="true"></canvas>
  <div class="filmTitle"><i>四川</i><h1>Сычуань</h1></div>
  <div class="filmLine" aria-live="off"></div>
- <button class="exitFilm">Пропустить</button>
+ <button class="exitFilm">Пропустить и открыть карту</button>
  <div class="transport">
  <button class="pauseFilm" aria-label="Пауза" title="Пауза"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="play" d="M6 3l14 9L6 21z"/></svg></button>
  <div class="filmSound" role="group" aria-label="Звук">
