@@ -22,7 +22,7 @@ function draw(animate=false){
  let W=w(),H=h(),D=size(),[ox,oy]=origin()
  const pad=world3D ? D*.29 : 0
  x=clamp(x,W*(1-scale)-pad,pad);y=clamp(y,H*(1-scale)-pad,pad)
- paintTerrain();$('flat')?.setAttribute('aria-pressed',String(tilt<1));$('vol')?.setAttribute('aria-pressed',String(tilt>=1))
+ syncCompass();paintTerrain();$('flat')?.setAttribute('aria-pressed',String(tilt<1));$('vol')?.setAttribute('aria-pressed',String(tilt>=1))
  land.style.width=land.style.height=D+'px';land.style.transform='translate('+(x+ox*scale)+'px,'+(y+oy*scale)+'px) scale('+scale+')'
  marks.classList.toggle('far',scale<1.6)
  $('spirits').style.opacity=String(Math.max(0,Math.min(1,(1.9-scale)/.9))*(.55+.45*tilt/53))
@@ -205,6 +205,81 @@ function notFound(kind){
 $('catalog').onclick=()=>go('list')
 $('about').onclick=()=>go('chapter')
 view.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0025),e.clientX-view.offsetLeft,e.clientY-view.offsetTop,false)}
+// Угол на экране растёт по часовой стрелке. Разрыв ±180° не меняет направление жеста.
+function turnDelta(ax,ay,bx,by){
+ return Math.atan2(ax*by-ay*bx,ax*bx+ay*by)*180/Math.PI
+}
+const compass=$('compass')
+let dial=null
+function syncCompass(){
+ compass.style.setProperty('--bearing',azimuth+'deg')
+ compass.style.setProperty('--relief',String(.34+.66*tilt/68))
+}
+compass.onpointerdown=e=>{
+ if(e.button!==0||dial||!world3D)return
+ const b=compass.getBoundingClientRect()
+ const cx=b.left+b.width/2,cy=b.top+b.height/2
+ dial={id:e.pointerId,cx,cy,x:e.clientX-cx,y:e.clientY-cy,turned:false}
+ dial.center=Math.hypot(dial.x,dial.y)<=28
+ compass.toggleAttribute('data-tilting',dial.center)
+ stopFlight()
+ compass.setPointerCapture(e.pointerId)
+}
+compass.onpointermove=e=>{
+ if(!dial||e.pointerId!==dial.id)return
+ const u=e.clientX-dial.cx,v=e.clientY-dial.cy
+ if(!dial.turned&&Math.hypot(u-dial.x,v-dial.y)<3)return
+ dial.turned=true
+ if(dial.center){
+  const next=clamp(tilt+(dial.y-v)*.55,0,68)
+  dial.y=v
+  if(next!==tilt)orbitTo(next,azimuth,true)
+  return
+ }
+ const delta=Math.hypot(u,v)>12&&Math.hypot(dial.x,dial.y)>12?turnDelta(dial.x,dial.y,u,v):0
+ dial.x=u;dial.y=v
+ if(delta)orbitTo(tilt,clamp(azimuth+delta,-85,85),true)
+}
+function releaseDial(){
+ dial=null
+ compass.removeAttribute('data-tilting')
+}
+compass.onpointerup=e=>{
+ if(!dial||e.pointerId!==dial.id)return
+ if(!dial.turned)orbitTo(tilt,0)
+ releaseDial()
+}
+compass.onpointercancel=compass.onlostpointercapture=e=>{if(dial?.id===e.pointerId)releaseDial()}
+compass.onclick=e=>{if(!e.detail&&world3D)orbitTo(tilt,0)}
+compass.onkeydown=e=>{
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return
+ e.preventDefault();e.stopPropagation()
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+  orbitTo(clamp(tilt+(e.key==='ArrowUp'?5:-5),0,68),azimuth)
+  return
+ }
+ orbitTo(tilt,e.key==='Home'?0:clamp(azimuth+(e.key==='ArrowRight'?10:-10),-85,85))
+}
+let twist=0,turning=false
+function pinchMap(prev,now,other){
+ const ax=prev[0]-other[0],ay=prev[1]-other[1],bx=now[0]-other[0],by=now[1]-other[1]
+ const before=Math.hypot(ax,ay),after=Math.hypot(bx,by)
+ if(Math.min(before,after)<12){twist=0;turning=false;return}
+ const rect=view.getBoundingClientRect()
+ const px=other[0]-rect.left,py=other[1]-rect.top
+ const z=clamp(scale*after/before,1,8)
+ x=px-(px-x)*z/scale;y=py-(py-y)*z/scale;scale=z
+ if(world3D&&document.body.dataset.layout!=='moon'){
+  let delta=turnDelta(ax,ay,bx,by)
+  if(!turning){
+   twist+=delta
+   turning=Math.abs(twist)>6
+   delta=turning?twist-Math.sign(twist)*6:0
+  }
+  if(delta)orbitTo(tilt,clamp(azimuth+delta,-85,85),true)
+ }
+ queueDraw()
+}
 const fingers=new Map()
 view.oncontextmenu=e=>e.preventDefault()
 let dragFrame=0
@@ -213,16 +288,17 @@ let orbiting=false,downAt=null
 view.onpointerdown=e=>{if(e.target.closest('nav,aside'))return;stopFlight()
  const spot=e.target.closest('.spot');downAt={x:e.clientX,y:e.clientY,spot,moved:e.button!==0||e.shiftKey||fingers.size>0}
  orbiting=e.button===2||e.shiftKey
- view.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])}
+ view.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY]);twist=0;turning=false}
 view.onpointermove=e=>{let prev=fingers.get(e.pointerId);if(!prev)return
  let now=[e.clientX,e.clientY];fingers.set(e.pointerId,now)
  if(downAt&&!downAt.moved&&(fingers.size>1||Math.hypot(now[0]-downAt.x,now[1]-downAt.y)>6))downAt.moved=true
- if(fingers.size===2){let other=[...fingers.values()].find(p=>p!==now),dist=p=>Math.hypot(p[0]-other[0],p[1]-other[1]);zoom(dist(now)/Math.max(1,dist(prev)),other[0]-view.offsetLeft,other[1]-view.offsetTop,false)}
+ if(fingers.size===2)pinchMap(prev,now,[...fingers.values()].find(p=>p!==now))
+ else if(fingers.size>2)return
  else if(orbiting){orbitTo(clamp(tilt+(prev[1]-now[1])*.26,0,68),world3D?clamp(azimuth+(now[0]-prev[0])*.22,-85,85):0,true)}
  else{x+=now[0]-prev[0];y+=now[1]-prev[1];queueDraw()}}
-view.onpointerup=e=>{fingers.delete(e.pointerId);if(downAt&&!downAt.moved&&downAt.spot)downAt.spot.click();downAt=null}
+view.onpointerup=e=>{fingers.delete(e.pointerId);twist=0;turning=false;if(downAt&&!downAt.moved&&downAt.spot)downAt.spot.click();downAt=null}
 view.onlostpointercapture=e=>{if(fingers.has(e.pointerId))view.onpointercancel(e)}
-view.onpointercancel=e=>{fingers.delete(e.pointerId);downAt=null}
+view.onpointercancel=e=>{fingers.delete(e.pointerId);twist=0;turning=false;downAt=null}
 // Модальное фото сохраняет позицию прокрутки и фокус на миниатюре.
 const photo=document.createElement('dialog')
 photo.id='atlasPhoto'
