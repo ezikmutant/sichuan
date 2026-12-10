@@ -348,8 +348,8 @@ function go(hash,viaArrow=false,mapPixels){
 }
 function applyHash(viaArrow=false,mapPixels){
  const raw=location.hash.replace(/^#/,''),parts=raw.split('/'),kind=parts[0],id=parts[1]
- if(kind==='place'){wantedLayout=parts[2]==='panorama'?'moon':null;const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i,viaArrow,mapPixels):notFound('place')}
- else if(kind==='read'){const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i):notFound('place')}
+ if(kind==='place'){wantedLayout=parts[2]==='panorama'?'moon':null;const i=places.findIndex(p=>p[0]===id);if(!id)overview(true);else if(i>=0)openPlace(i,viaArrow,mapPixels);else notFound('place')}
+ else if(kind==='read'){const i=places.findIndex(p=>p[0]===id);if(!id)overview(true);else if(i>=0)openPlace(i);else notFound('place')}
  else if(kind==='chapter')chapter(id||'')
  else if(kind==='list')showList()
  else overview(true)
