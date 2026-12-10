@@ -17,6 +17,9 @@ const atlasSearch=(()=>{
   if(a.length!==b.length)return a.slice(i)===b.slice(i+1)
   return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))
  }
+ // Для устойчивых названий проверяем соседство по исходным фразам, без тегов.
+ const names=atlasNames.map(name=>words(name).map(stem))
+ const contains=(tokens,phrase)=>tokens.some((w,i)=>w===phrase[0]&&phrase.every((part,j)=>tokens[i+j]===part))
  const docs=[],stale=[]
  function add({id,title,href,kind,html,aliases=''}){
   const el=document.createElement('template')
@@ -29,12 +32,18 @@ const atlasSearch=(()=>{
   index(title,'',20)
   index(aliases,'',12)
   for(const line of lines)index(line,line,0)
-  for(const [keys,anchor] of Object.entries(atlasHints[id]||{})){
-   const line=lines.find(s=>s.includes(anchor))
-   if(line)index(keys,line,1)
-   else stale.push([id,anchor])
+  function hints(source,weight){
+   for(const [keys,anchor] of Object.entries(source[id]||{})){
+    const line=lines.find(s=>s.includes(anchor))
+    if(line)index(keys,line,weight)
+    else stale.push([id,anchor])
+   }
   }
-  docs.push({id,title,href,kind,lines,tokens})
+  hints(atlasHints,1)
+  if(typeof atlasRelated!=='undefined')hints(atlasRelated,-2)
+  const runs=[title,aliases,...lines].map(s=>words(s).map(stem))
+  const mentions=new Set(names.filter(name=>runs.some(run=>contains(run,name))))
+  docs.push({id,title,href,kind,lines,tokens,mentions})
  }
  for(const [id,title,han,,,description] of places)
   add({id,title,href:'#place/'+id,kind:'Место',html:book[id]?.[1]||description,aliases:[han,id,captions[id],book[id]?.[0]].join(' ')})
@@ -45,6 +54,8 @@ const atlasSearch=(()=>{
   const all=words(query)
   const terms=[...new Set(all.filter(w=>!ignore.has(w)))]
   if(!terms.length)return []
+  const keys=all.map(stem)
+  const required=names.filter(name=>contains(keys,name))
   const hits=[]
   const known=new Set(terms.filter(t=>{
    const key=stem(t)
@@ -52,19 +63,24 @@ const atlasSearch=(()=>{
   }))
 
   for(const doc of docs){
+   if(required.some(name=>!doc.mentions.has(name)))continue
    const lines=new Map()
-   let total=0
+   let total=0,indirect=false
    for(const term of terms){
     const key=stem(term)
-    let best=0
+    let best=0,viaHint=false
     const matched=new Map()
     for(const {w,key:k,line,weight} of doc.tokens){
      const score=w===term?10:k===key?9:w.startsWith(term)&&(term.length>=3||weight>=12)?7:(!known.has(term)||weight>=12)&&close(term,w)?3:0
      if(!score)continue
-     best=Math.max(best,score+weight)
+     if(score+weight>best||(score+weight===best&&weight>=0)){
+      best=score+weight
+      viaHint=weight<0
+     }
      if(line)matched.set(line,Math.max(score,matched.get(line)||0))
     }
     if(!best){total=0;break}
+    if(viaHint)indirect=true
     total+=best
     for(const [line,n] of matched)lines.set(line,(lines.get(line)||0)+n)
    }
@@ -73,9 +89,9 @@ const atlasSearch=(()=>{
    const pos=line.toLowerCase().replaceAll('ё','е').indexOf(terms[0])
    const start=pos>95?line.lastIndexOf(' ',pos-45)+1:0
    const snippet=(start?'…':'')+line.slice(start,start+165).trim()+(line.length>start+165?'…':'')
-   hits.push({doc,snippet,score:total+bonus+(doc.kind==='Место'?2:0)})
+   hits.push({doc,snippet,indirect,score:total+bonus+(doc.kind==='Место'?2:0)})
   }
-  return hits.sort((a,b)=>b.score-a.score)
+  return hits.sort((a,b)=>Number(a.indirect)-Number(b.indirect)||b.score-a.score)
  }
  return {find,add,stale}
 })()
