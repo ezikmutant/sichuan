@@ -26,6 +26,14 @@ function dreamMap(root){
   heart:[19,11,'below'],veins:[5,9,'above'],tiger:[9,10,'left'],elder:[7,8,'below'],
   lanterns:[24,12,'below'],market:[14,8,'below'],sighs:[20,9,'below'],turtle:[14,12,'below'],broken:[18,9,'above']
  }
+ // Центры свободных участков рисунка в процентах исходной карты.
+ const anchors={
+  xingcao:[21,16],jade:[52,13],heavens:[82,14],
+  caves:[24,36],dragons:[44,29],gold:[65,34],peach:[88,30],
+  dharma:[9,50],millet:[48,53],crane:[85,45],bamboo:[10,65],
+  heart:[49,71],veins:[68,58],tiger:[92,56],elder:[85,71],
+  lanterns:[21,81],market:[41,88],sighs:[63,90],turtle:[88,90],broken:[16,96]
+ }
  const labelSize=new Map()
  function measure(){
   for(const b of pins)labelSize.set(b.firstChild,[b.firstChild.offsetWidth,b.firstChild.offsetHeight])
@@ -49,7 +57,7 @@ function dreamMap(root){
   L=(w-W)/2+dx*W;T=(h-H+pad-48)/2+dy*H
   Object.assign(board.style,{width:W+'px',height:H+'px',transform:'translate('+L+'px,'+T+'px)'})
   // Проценты ширины и высоты объекта, предпочтительная сторона подписи.
-  const occupied=[]
+  const occupied=[],objects=[]
   const origin=root.getBoundingClientRect()
   for(const ctl of document.querySelectorAll('.atlasModes,nav button')){
    const r=ctl.getBoundingClientRect()
@@ -60,11 +68,12 @@ function dreamMap(root){
    const x=X(p.x,p.y)*W/100+L,y=projected(p)*H/100+T
    const rx=Math.max(19,W*uw/200),ry=Math.max(19,H*uh/200)
    const outside=x<0||x>w||y<0||y>h
-   occupied.push([x-rx,y-ry,x+rx,y+ry])
+   objects.push([x-rx,y-ry,x+rx,y+ry])
    return {b,p,x,y,rx,ry,side,outside,label:b.firstChild}
   })
   // Сначала размещаем выбранную локацию. При нехватке места остаётся кликабельный рисунок.
-  items.sort((a,b)=>Number(b.p===active)-Number(a.p===active))
+  const priority=p=>p===active?3:p.y<35?2:p.id==='veins'?1:0
+  items.sort((a,b)=>priority(b.p)-priority(a.p))
   for(const {b,p,x,y,rx,ry,side,outside,label} of items){
    b.style.left=(x-L)+'px';b.style.top=(y-T)+'px'
    b.style.width=2*rx+'px';b.style.height=2*ry+'px'
@@ -72,21 +81,61 @@ function dreamMap(root){
    b.setAttribute('aria-pressed',String(active===p))
    const [lw,lh]=labelSize.get(label)
    let best=null,penalty=Infinity
-   for(const direction of [side,'below','above','left','right']){
-    const horizontal=direction==='left'||direction==='right'
-    const sign=direction==='above'||direction==='left'?-1:1
-    const u=clamp(x+(horizontal?sign*(rx+lw/2+3):0),lw/2+4,w-lw/2-4)
-    const v=y+(horizontal?0:sign*(ry+lh/2+3))
-    const rect=[u-lw/2,v-lh/2,u+lw/2,v+lh/2]
-    if(rect[1]<3||rect[3]>h-3)continue
-    let cost=0
-    for(const [a,c,d,e] of occupied){
-     cost+=Math.max(0,Math.min(rect[2]+2,d)-Math.max(rect[0]-2,a))*Math.max(0,Math.min(rect[3]+2,e)-Math.max(rect[1]-2,c))
+   const [ax,ay]=anchors[p.id]
+   const overview=W>=460&&W<=1150&&z<=1.1
+   const tx=L+X(ax,ay)*W/100,ty=T+(ay+angle*(10-.15*ay))*H/100
+   // Названия и кнопки не перекрываем. У рисунка защищаем центр,
+   // а заход на край большой зоны касания учитываем как мягкий штраф.
+   function tryAt(u,v,base){
+    const top=Math.max(4,T+H*(.04+.066*angle)),bottom=Math.min(h-4,T+H*(.96-.046*angle))
+    if(bottom-top<lh)return
+    v=clamp(v,top+lh/2,bottom-lh/2)
+    const inset=W*(.036+.11*angle*clamp(1-(v-lh/2-T)/H,0,1))
+    const left=Math.max(4,L+inset),right=Math.min(w-4,L+W-inset)
+    if(right-left<lw)return
+    u=clamp(u,left+lw/2,right-lw/2)
+    base+=overview?Math.hypot(u-tx,v-ty)*2:Math.hypot(u-x,v-y)*.28
+    const l=u-lw/2,t=v-lh/2,r=l+lw,d=t+lh
+    let cost=base
+    if(cost>=penalty)return
+    for(const box of occupied){
+     if(l<box[2]+3&&r>box[0]-3&&t<box[3]+3&&d>box[1]-3)return
     }
-    if(cost<penalty){best={u,v,rect};penalty=cost}
-    if(!cost)break
+    for(const box of objects){
+     if(l>=box[2]||r<=box[0]||t>=box[3]||d<=box[1])continue
+     const cx=(box[0]+box[2])/2,cy=(box[1]+box[3])/2
+     if(l<cx+9&&r>cx-9&&t<cy+9&&d>cy-9)cost+=overview?45:160
+     cost+=80*(Math.min(r,box[2])-Math.max(l,box[0]))*(Math.min(d,box[3])-Math.max(t,box[1]))/(lw*lh)
+     if(cost>=penalty)return
+    }
+    best={u,v,rect:[l,t,r,d]};penalty=cost
    }
-   const quiet=outside||!best||penalty>35&&active!==p
+   if(overview&&!outside)tryAt(tx,ty,0)
+   if(!outside)for(const dir of ['below','above','left','right']){
+    const horiz=dir==='left'||dir==='right'
+    const sign=dir==='above'||dir==='left'?-1:1
+    const base=(dir===side?0:8)+(horiz?6:0)
+    for(const gap of [0,-12,12,24,-24,36]){
+     const dist=Math.max((horiz?lw:lh)/2+10,(horiz?rx+lw/2:ry+lh/2)+4+gap)
+     for(const shift of [0,14,-14,28,-28,42,-42,56,-56,70,-70,84,-84]){
+      const score=base+Math.abs(gap)*.6+Math.abs(shift)*.32
+      if(score>=penalty)break
+      tryAt(x+(horiz?sign*dist:shift),y+(horiz?shift:sign*dist),score)
+     }
+    }
+   }
+   if(!outside&&overview&&penalty>25){
+    for(const [l,t,r,d] of occupied){
+     if(l>tx+lw*1.6||r<tx-lw*1.6||t>ty+lh*3||d<ty-lh*3)continue
+     for(const u of [tx,l-lw/2-4,r+lw/2+4]){
+      for(const v of [ty,t-lh/2-4,d+lh/2+4])tryAt(u,v,0)
+     }
+    }
+   }
+   if(!outside&&(!best||penalty>=120)&&w>=590){
+    for(let i=-8;i<=8;i++)for(let j=-9;j<=9;j++)tryAt(x+i*18,y+j*14,0)
+   }
+   const quiet=outside||!best||(w<700||H<440)&&penalty>=235&&active!==p
    b.classList.toggle('quiet',quiet)
    if(!quiet)occupied.push(best.rect)
    label.style.left=rx+(best?best.u-x:0)+'px'
