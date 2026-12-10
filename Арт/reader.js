@@ -3,7 +3,7 @@ let scale=1,x=0,y=0,current=-1,saved=null,backTo='map',timer,nightMode=false
 const footer=document.querySelector('aside footer')
 const setView=n=>{
  footer.querySelectorAll('.step').forEach(b=>b.remove())
- $('atlasHome').classList.toggle('back',n==='detail'&&backTo!=='list')
+ $('atlasHome').classList.toggle('back',n==='detail')
  document.body.className=n+(nightMode?' night':'');mapTabbable(n==='')}
 let refocusEl=null
 function mapTabbable(on){document.querySelectorAll('.spot,.object').forEach(b=>{if(on)b.removeAttribute('tabindex');else b.setAttribute('tabindex','-1')})}
@@ -51,6 +51,11 @@ function draw(animate=false){
  }
  let occupied=pos.map(([a,b],i)=>{const r=radii[i];return [a-r,b-r,a+r,b+r]})
  for(let {el} of [...neighbors,...sprites.filter(s=>!s.el.hidden)]){let r=el.getBoundingClientRect(),v=view.getBoundingClientRect();occupied.push([r.left-v.left,r.top-v.top,r.right-v.left,r.bottom-v.top])}
+ // Сохраняем место вокруг головы и плеч, если для подписи есть другой вариант.
+ const quiet=world3D&&!mini?world3D.hollows().map(([u,v,width])=>{
+  const [px,py]=world3D.screen(u,v),r=width*D*scale
+  return [px-r*.34,py-r*.83,px+r*.34,py-r*.22]
+ }):[]
  const avoid=mini?0:Math.max(48,document.querySelector('aside').getBoundingClientRect().right-view.getBoundingClientRect().left+24);window.safeLeft=avoid
  const fits=r=>r[0]>(W>750?avoid:2)&&r[1]>2&&r[2]<W-2&&r[3]<H-3&&!occupied.some(o=>r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1])
  const directions={chengdu:[1,0],sanxingdui:[1,-1],qingcheng:[-1,-1],siguniang:[-1,-1],tagong:[-1,0],tears:[0,-1],kangding:[-1,0],gongga:[-1,1],hailuo:[0,1],emei:[0,1],leshan:[1,0],zigong:[1,1],yading:[1,0]}
@@ -59,13 +64,20 @@ function draw(animate=false){
   let b=points[i],s=b.lastChild,[a,c]=pos[i];b.style.display=(a<0||a>W||c<0||c>H||a<(W>750?avoid:0))?'none':'block';if(b.style.display==='none')continue;b.classList.toggle('active',current===i);b.style.transform='translate('+a+'px,'+c+'px)'
   if(mini)b.tabIndex=a>7&&a<W-7&&c>7&&c<H-7?0:-1
   else if(document.body.dataset.layout)b.removeAttribute("tabindex")
-  let l=s.offsetWidth,t=s.offsetHeight,at=null
+  let l=s.offsetWidth,t=s.offsetHeight,at=null,backup=null
   for(let d of mini?[radii[i]+2,radii[i]+7,radii[i]+13]:[Math.ceil(occupied[i][2]-a)+2,24,30,42,55,72,92,115,134]){
    for(let [m,n] of [directions[places[i][0]]||[1,0],[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,1],[-1,-1],[1,1]]){
     let u=m*d+(m-1)*l/2,v=n*d+(n-1)*t/2
-    if(fits([a+u,c+v,a+u+l,c+v+t])){at=[u,v,m*d,n*d];break}
+    if(fits([a+u,c+v,a+u+l,c+v+t])){
+     const option=[u,v,m*d,n*d]
+     if(quiet.some(r=>a+u<r[2]&&a+u+l>r[0]&&c+v<r[3]&&c+v+t>r[1])){
+      backup??=option;continue
+     }
+     at=option;break
+    }
    }if(at)break
   }
+  at??=backup
   s.style.visibility=at||i===current?'visible':'hidden'
   let [u,v,ex,ey]=at||(mini?[clamp(-l/2,4-a,W-a-l-4),c>H/2?-t-radii[i]:radii[i],0,0]:[12,-t/2,12,0]);s.style.left=u+'px';s.style.top=v+'px'
   let line=b.firstChild, gap=occupied[i][2]-a;line.style.marginLeft=gap+'px';line.style.transformOrigin=(-gap)+'px center';line.style.width=(at?Math.max(0,Math.hypot(ex,ey)-gap):0)+'px';line.style.transform='rotate('+Math.atan2(ey,ex)+'rad)'
@@ -107,12 +119,14 @@ $('vol').onclick=()=>setTilt(53)
 function zoom(f,a=w()/2,b=h()/2,animate=true){stopFlight();let z=clamp(scale*f,1,8);if(animate)return fly([z,a-(a-x)*z/scale,b-(b-y)*z/scale,tilt],340);x=a-(a-x)*z/scale;y=b-(b-y)*z/scale;scale=z;draw(animate)}
 function intro(){setSide(340);panel.innerHTML='<div class="han">四川</div><h1>Сычуань</h1><button type="button" class="filmPreview" aria-label="Смотреть вступительный фильм"><span>Смотреть фильм</span></button><p>Здесь мёртвые возвращаются к своим семьям. Чем крепче живые держатся за них, тем шире трещины в печати Девятого русла.</p>';typo(panel)}
 function overview(restore=false){if(chosenTilt===null)azimuth=restore&&saved?saved[4]:0;setView('');current=-1;let target=restore&&saved?saved.slice(0,4):[1,0,0,38];target[3]=chosenTilt??target[3];saved=null;intro();fly(target,560);announce('Карта провинции');applyMood(null);if(refocusEl&&refocusEl.isConnected){refocusEl.focus({preventScroll:true});refocusEl=null}}
-function focusPlace(resetFrame=false){
+function focusPlace(resetFrame=false,viaArrow=false){
  // Целевой наклон сохраняется и при клике до завершения перелёта.
  const angle=chosenTilt??tilt
  if(resetFrame){stopFlight();tilt=angle}
  const [a,b]=project(...coord(places[current]),angle).map((v,j)=>v*size()+origin()[j])
- const z=document.body.dataset.layout==="moon"?2.1:document.body.dataset.layout==="scroll"?2.45:w()<600?4:3.1
+ const layout=document.body.dataset.layout
+ // Один и тот же масштаб на каждом шаге, включая быстрые повторные нажатия.
+ const z=layout==='moon'?2.1:layout==='scroll'?(viaArrow?3.1:2.45):w()<600?4:3.1
  const target=[z,w()*.52-a*z,h()*.48-b*z,angle]
  if(resetFrame){[scale,x,y,tilt]=target;draw()}
  else fly(target)
@@ -155,7 +169,7 @@ function linkify(html,self){
  })(box)
  return box.innerHTML
 }
-function openPlace(i){
+function openPlace(i,viaArrow=false){
  const fromList=document.body.classList.contains('list')
  if(!document.body.classList.contains('detail'))backTo=fromList?'list':'map'
  if(!saved)saved=[scale,x,y,tilt,azimuth]
@@ -163,19 +177,23 @@ function openPlace(i){
  let [id,name,han,,,description]=places[current];const bio=book[id],subtitle=captions[id]||({huanglong:'Жёлтый дракон',jiuzhaigou:'Долина Девяти Деревень',emei:'Гора Эмэй'})[id]
 
  const prev=places[(current-1+places.length)%places.length][0],next=places[(current+1)%places.length][0]
- panel.innerHTML=(backTo==='list'?'<button class="back" onclick="leavePlace()">← К списку</button>':'')+'<h2>'+name+'</h2>'+(subtitle?'<h3>'+subtitle+'</h3>':'')+'<article>'+linkify(bio?bio[1]:'<p>'+description+'</p>',id)+'</article>'+unityPictures(id)+(bio?sourceLink():'')
+ panel.innerHTML='<h2>'+name+'</h2>'+(subtitle?'<h3>'+subtitle+'</h3>':'')+'<article>'+linkify(bio?bio[1]:'<p>'+description+'</p>',id)+'</article>'+unityPictures(id)+(bio?sourceLink():'')
  for(const [target,label,arrow] of [[prev,'Предыдущее место','‹'],[next,'Следующее место','›']]){
   const button=document.createElement('button')
   button.className='step';button.setAttribute('aria-label',label);button.textContent=arrow
-  button.onclick=()=>go('place/'+target);footer.append(button)
+  button.onclick=()=>go('place/'+target,true);footer.append(button)
  }
  setSide(vision.has(id)?vision.width():widthFor(bio?bio[1]:description));applyMood(id)
- typo(panel);panel.scrollTop=0;focusPlace();focusHeading();announce('Открыто: '+name)
+ typo(panel);panel.scrollTop=0;focusPlace(false,viaArrow);focusHeading();announce('Открыто: '+name)
 }
 function leavePlace(){refocusEl=document.activeElement&&document.activeElement.closest('.spot,.object');go(backTo==='list'?'list':'')}
+function indexHeader(title){
+ return `<button class="back" onclick="go('')">← Назад</button><h2>${title}</h2>`
+}
 function showList(){
  setView('list');current=-1;setSide(360);applyMood(null)
- panel.innerHTML='<button class="back" onclick="go(\'\')">← Назад</button><h2>Все места</h2>'+places.map((p,i)=>'<button class="entry" onclick="go(\'place/'+p[0]+'\')">'+p[1]+'</button>').join('');typo(panel);panel.scrollTop=0;draw();focusHeading();announce('Каталог: '+places.length+' мест')
+ panel.innerHTML=indexHeader('Все места')+places.map(p=>`<a class="entry" href="#place/${p[0]}">${p[1]}</a>`).join('')
+ typo(panel);panel.scrollTop=0;draw();focusHeading();announce('Каталог: '+places.length+' мест')
 }
 function notFound(kind){
  vision.stop()
@@ -226,7 +244,7 @@ window.addEventListener('hashchange',()=>{if(photo.open)photo.close()})
 window.onkeydown=e=>{
  if(photo.open||document.querySelector('#inkFilm[open]'))return
  if(e.key==='Escape'){if(document.body.classList.contains('detail'))leavePlace();else if(document.body.className.replace('night','').trim())go('');return}
- if(current>=0&&document.body.classList.contains('detail')&&['ArrowRight','ArrowLeft'].includes(e.key)){const d=e.key==='ArrowRight'?1:-1;go('place/'+places[(current+d+places.length)%places.length][0])}
+ if(current>=0&&document.body.classList.contains('detail')&&['ArrowRight','ArrowLeft'].includes(e.key)){const d=e.key==='ArrowRight'?1:-1;go('place/'+places[(current+d+places.length)%places.length][0],true)}
 }
 window.onresize=()=>{if(typeof paintClouds==='function')paintClouds();if(innerWidth>800)setSide(current>=0&&vision.has(places[current][0])&&!manualSide?vision.width():parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side'))||340);current>=0?focusPlace():draw()}
 tilt=38;intro();draw();document.fonts.ready.then(()=>draw())
@@ -234,26 +252,32 @@ function sourceLink(){
  return '<a class="source" href="https://unity-wod-serial.ru/index.php/Сычуань" target="_blank" rel="noopener">Сычуань в Юнити ↗</a>'
 }
 function chapter(id=''){
- if(id&&!book[id])return notFound('chapter')
- current=-1;setView('reading');setSide(id?440:360);applyMood(null)
  const ids=['province','river','history','travel','invite','rules','anomalies','gifts']
- panel.innerHTML='<button class="back" onclick="go(\''+(id?'chapter':'')+'\')">← '+(id?'О провинции':'На стартовую')+'</button>'+(id?'<h2>'+book[id][0]+'</h2><article>'+linkify(book[id][1],'')+'</article>'+sourceLink():'<h2>О провинции</h2>'+ids.map((k,i)=>'<button class="entry" onclick="go(\'chapter/'+k+'\')"><small>'+num(i+1)+'</small>'+book[k][0]+'</button>').join(''))
- typo(panel);panel.scrollTop=0;draw()
+ if(id&&!ids.includes(id))return notFound('chapter')
+ current=-1;setView('reading');setSide(360);applyMood(null)
+ panel.innerHTML=indexHeader('О провинции')+
+  ids.map(k=>`<details class="province-section"${id===k?' open':''}>
+   <summary class="entry">${book[k][0]}</summary>
+   <article>${linkify(book[k][1],'')}${sourceLink()}</article>
+  </details>`).join('')
+ typo(panel);panel.scrollTop=0;draw();focusHeading()
+ const target=panel.querySelector('details[open]')
+ if(target)panel.scrollTop=target.getBoundingClientRect().top-panel.getBoundingClientRect().top-panel.querySelector('.back').offsetHeight
 }
-function go(hash){
+function go(hash,viaArrow=false){
  const cur=location.hash.replace(/^#/,'')
  if(cur!==hash)history.pushState(null,'','#'+hash)
- applyHash()
+ applyHash(viaArrow)
 }
-function applyHash(){
+function applyHash(viaArrow=false){
  const raw=location.hash.replace(/^#/,''),parts=raw.split('/'),kind=parts[0],id=parts[1]
- if(kind==='place'){const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i):notFound('place')}
+ if(kind==='place'){const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i,viaArrow):notFound('place')}
  else if(kind==='read'){const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i):notFound('place')}
  else if(kind==='chapter')chapter(id||'')
  else if(kind==='list')showList()
  else overview(true)
 }
-window.onhashchange=applyHash
+window.onhashchange=()=>applyHash()
 
 // Настроение места: заливка цвета, туман, облака. Переход 700 мс, без резких смен.
 let moodState={r:0,g:0,b:0,a:0},moodRAF=0

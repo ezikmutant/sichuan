@@ -36,6 +36,68 @@ function addValley(T,scene,mesh,uniforms,render){
  fragmentShader:`varying vec2 tile;uniform sampler2D wood;uniform float dark,angle;
  void main(){vec4 c=texture2D(wood,tile);if(c.a<.05)discard;gl_FragColor=vec4(mix(c.rgb*vec3(.76,.84,.83),vec3(.036,.054,.072),dark),c.a*(.46+.53*angle));}`}))
  trees.renderOrder=1;trees.frustumCulled=false;trees.material.forceSinglePass=true;scene.add(trees)
+ // Тихие находки. Корни в сетке рельефа, верх рисунка уходит в дымку.
+ // Долгота, широта, размер, разворот. Порядок соответствует листу 3 × 4.
+ const secrets=[
+  [100.96,30.05,.034,1],   // лиса
+  [104.22,32.24,.050,1],   // дракон
+  [103.01,30.58,.045,-1],  // сосна
+  [100.68,28.87,.037,-1],  // бычья голова
+  [99.76,30.38,.034,1],    // белая тень
+  [103.88,29.03,.036,1],   // голодный дух
+  [102.44,29.22,.033,-1],  // душа у ледника
+  [103.01,29.79,.035,1],   // старик с посохом
+  [101.28,31.25,.042,1],   // конеголовый
+  [104.40,29.64,.038,-1],  // страж с фонарём
+  [102.54,31.52,.033,1],   // согбенная тень
+  [103.96,31.42,.041,1]    // белый страж
+ ]
+ const sprites=new T.BufferGeometry(),pins=[],offsets=[],tiles=[],faces=[],hollows=[]
+ secrets.forEach(([lon,lat,width,flip],i)=>{
+  const [u,v]=xy(lon,lat),z=ground(u,v)
+  width*=1.18
+  hollows.push([u,v,width])
+  for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
+   pins.push(u-.5,.5-v,z+.0012)
+   offsets.push((a-.5)*width*flip,(b-.16)*width)
+   tiles.push((i%3+a)/3,(3-Math.floor(i/3)+b)/4)
+  }
+  const k=i*4;faces.push(k,k+1,k+2,k,k+2,k+3)
+ })
+ for(const [key,data,n] of [['position',pins,3],['offsetXY',offsets,2],['uv',tiles,2]])sprites.setAttribute(key,new T.Float32BufferAttribute(data,n))
+ sprites.setIndex(faces)
+ const reveal={value:0},atlas=new T.TextureLoader().load(hiddenSheet,()=>{if(world3D)render()})
+ const shades=new T.Mesh(sprites,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,
+  uniforms:{atlas:{value:atlas},reveal,ink:uniforms.uInk,paper:uniforms.uPaper,wash:uniforms.uWash,dark:uniforms.uDark},
+  vertexShader:`attribute vec2 offsetXY;varying vec2 tile;varying float proximity;
+   void main(){
+    tile=uv;
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    // После перелёта сильнее читаются только находки вблизи центра кадра.
+    vec2 center=(projectionMatrix*p).xy;
+    proximity=1.-.39*smoothstep(.30,.87,length(center-vec2(.04,.04)));
+    p.xy+=offsetXY;
+    p.z+=max(0.,offsetXY.y)*.91;
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`uniform sampler2D atlas;uniform vec3 ink,paper,wash;uniform float reveal,dark;varying vec2 tile;varying float proximity;
+   void main(){
+    vec2 q=fract(tile*vec2(3.,4.));
+    float edge=smoothstep(.005,.12,min(q.x,1.-q.x))*smoothstep(.02,.38,q.y)*smoothstep(.0,.09,1.-q.y);
+    vec4 texel=texture2D(atlas,tile);
+    float l=texel.g;
+    // У трёх новых силуэтов убираем светлый ореол бумаги.
+    float pigment=tile.y>.75 ? 1.-smoothstep(.77,.96,l) : 1.;
+    float alpha=texel.a*edge*pigment*reveal*mix(proximity,1.,smoothstep(.72,.86,reveal));
+    if(alpha<.006)discard;
+    vec3 tone=mix(ink,mix(wash,paper,.78),smoothstep(.26,.86,l));
+    tone=mix(tone,vec3(.009,.015,.022)+tone*vec3(.146,.194,.245),dark);
+    gl_FragColor=vec4(tone,alpha);
+    #include <colorspace_fragment>
+   }`
+ }))
+ shades.renderOrder=.5;shades.material.forceSinglePass=true;shades.frustumCulled=false;scene.add(shades)
  // Two horizontal veils. The terrain depth buffer naturally cuts gaps around summits.
  const field=new Uint8Array(256*256);for(let n=0;n<field.length;n++)field[n]=rand()*256
  const grain=new T.DataTexture(field,256,256,T.RedFormat)
@@ -68,10 +130,16 @@ function addValley(T,scene,mesh,uniforms,render){
  }
  function resume(){if(!handle&&parent===window&&!document.hidden&&!reduced.matches)handle=requestAnimationFrame(tick)}
  document.addEventListener('visibilitychange',resume);reduced.addEventListener('change',resume)
- return a=>{
+ function update(a){
   angle.value=Math.sin(a)
+  // При перелёте камера останавливается на 2.45×. К этому моменту уже виден силуэт.
+  const t=Math.max(0,Math.min(1,(scale-1.12)/1.82))
+  reveal.value=t*t*(3-2*t)*.86
+  shades.visible=reveal.value>.008&&document.body.dataset.layout!=='moon'
   // Ночная дымка скользит над краем сетки, не обрезаясь по высоте гор.
   for(const mist of veils)mist.material.depthTest=uniforms.uDark.value===0
   resume()
  }
+ update.hollows=()=>shades.visible&&reveal.value>.23?hollows:[]
+ return update
 }

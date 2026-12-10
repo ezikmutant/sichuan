@@ -20,6 +20,53 @@ const vision=(()=>{
  const has=id=>Object.hasOwn(scenes,id)
  const width=()=>Math.min(510,Math.max(360,innerWidth*.32))
  let dispose,layout="scroll"
+ // Два края одной заливки. Влага опережает пигмент, волокна бумаги неподвижны.
+ function inkSwitch(group){
+  const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d')
+  sheet.width=560;sheet.height=112;sheet.setAttribute('aria-hidden','true')
+  group.prepend(sheet)
+  let mix=layout==='moon'?1:0,raf=0
+  const soft=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+  const pigment=ctx.createLinearGradient(0,0,9,112)
+  pigment.addColorStop(0,'#912f38');pigment.addColorStop(.4,'#701323');pigment.addColorStop(.87,'#611021');pigment.addColorStop(1,'#832336')
+  const rows=Array.from({length:113},(_,y)=>[
+   Math.sin(y*.08)+.53*Math.cos(y*.21)+.22*Math.sin(y*.52)+.12*Math.sin(y*2.7),
+   Math.sin(y*.11+1)+.47*Math.sin(y*.18)+.21*Math.sin(y*.65)+.16*Math.cos(y*2.1)])
+  function drawInk(){
+   const left=soft((mix-.34)/.66),right=soft(mix/.66)
+   ctx.clearRect(0,0,560,112)
+   for(let layer=0;layer<4;layer++){
+    const bleed=[16,8,3,0][layer]
+    ctx.globalAlpha=[.13,.24,.46,1][layer];ctx.fillStyle=pigment
+    ctx.beginPath()
+    for(let edge=0;edge<2;edge++){
+     const t=edge?right:left,wave=4*t*(1-t),sign=edge?1:-1
+     const x=edge?243+330*t:-14+251*t
+     for(let j=0;j<=112;j++){
+      const y=edge?j:112-j,dy=(y-55)/55
+      const curl=rows[y][edge]*(3+wave*8+bleed*.23)+wave*32*(.48-dy*dy)
+      ctx.lineTo(x+sign*(bleed+curl),y)
+     }
+    }
+    ctx.closePath();ctx.fill()
+   }
+   group.style.setProperty('--map-lit',1-soft((left-.43)/.23))
+   group.style.setProperty('--scene-lit',soft((right-.35)/.24))
+  }
+  drawInk()
+  return mode=>{
+   cancelAnimationFrame(raf)
+   if(!mode)return
+   const dest=mode==='moon'?1:0,from=mix,start=performance.now()
+   const duration=reduce.matches?0:850*Math.abs(dest-from)
+   function advance(now){
+    const t=duration?Math.min(1,Math.max(0,(now-start)/duration)):1
+    mix=from+(dest-from)*t;drawInk()
+    if(t<1)raf=requestAnimationFrame(advance)
+   }
+   advance(start)
+  }
+ }
  function stop(){dispose?.();dispose=null}
  function start(id){
   const previous=layout==='moon'&&document.querySelector('.painted-scroll canvas.scene-ready')
@@ -41,6 +88,7 @@ const vision=(()=>{
   controls.className='vision-tools'
   controls.innerHTML='<div role="group" aria-label="Режим просмотра"><button data-layout="scroll">Карта</button><button data-layout="moon">Панорама</button></div>'
   document.body.append(controls)
+  const tint=inkSwitch(controls.firstChild)
   function change(mode){
    layout=mode;document.body.dataset.layout=mode
    for(const b of controls.querySelectorAll('[data-layout]'))b.setAttribute('aria-pressed',String(b.dataset.layout===mode))
@@ -51,7 +99,7 @@ const vision=(()=>{
   change(layout)
   controls.firstChild.onclick=e=>{
    if(!e.target.dataset.layout||layout===e.target.dataset.layout)return
-   change(e.target.dataset.layout);world3D?.grade(id);fit();resume();focusPlace(true)
+   tint(e.target.dataset.layout);change(e.target.dataset.layout);world3D?.grade(id);fit();resume();focusPlace(true)
   }
   let frame=0,last=0,elapsed=0,w=0,h=0,alive=true,ready=false
   let ox=0,oy=0,unit=1,paint
@@ -144,7 +192,7 @@ const vision=(()=>{
   }
   const observer=new ResizeObserver(fit);observer.observe(box)
   reduce.addEventListener('change',resume);document.addEventListener('visibilitychange',resume)
-  dispose=()=>{cancelEvent?.();alive=false;cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
+  dispose=()=>{tint();cancelEvent?.();alive=false;cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
    reduce.removeEventListener('change',resume);document.removeEventListener('visibilitychange',resume)}
   const boats=new Image(),wheel=new Image(),stand=new Image()
   if(id==='zigong'){wheel.src='Арт/слои/zigong-wheel.webp';stand.src='Арт/слои/zigong.webp'}

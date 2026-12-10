@@ -27,14 +27,21 @@ assert(document.body.classList.contains('list'),'каталог открылся
 assert(panel.querySelectorAll('.entry').length===places.length,'в каталоге все места')
 
 document.querySelectorAll('#panel .entry')[3].click();await wait(1500)
-assert(txt(panel.querySelector('.back')).includes('К списку'),'из каталога возврат в каталог')
-document.querySelector('.back').click();await wait(1200)
+assert(!panel.querySelector('.back'),'в карточке нет дублирующей кнопки возврата')
+document.getElementById('catalog').click();await wait(1200)
 assert(document.body.classList.contains('list'),'вернулись именно в каталог')
 
 document.querySelector('#panel .back').click();await wait(1200)
 go('chapter');await wait(600)
 assert(document.body.classList.contains('reading'),'главы открылись')
-assert(panel.querySelectorAll('.entry').length===8,'в главах восемь разделов')
+const sections=panel.querySelectorAll('details.province-section')
+assert(sections.length===8&&!panel.querySelector('summary small'),'восемь разделов без номеров')
+const initialHash=location.hash
+sections[0].querySelector('summary').click()
+sections[1].querySelector('summary').click()
+assert(sections[0].open&&sections[1].open&&location.hash===initialHash,'разделы раскрываются независимо без перехода')
+sections[0].querySelector('summary').click()
+assert(!sections[0].open&&sections[1].open,'повторное нажатие сворачивает раздел')
 assert(document.querySelectorAll('footer button').length===2,'внизу две кнопки: места и провинция')
 
 go('place/tears');await wait(1500)

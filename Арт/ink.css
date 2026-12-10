@@ -8,8 +8,8 @@ html.flat #land{background:url(карта-2026-12-09.webp) center/100% 100%}
 .vista{flex:none}
 .spot .leader{background:#75342699}
 .night .spot .leader{background:#e8c69cb3}
-body.night.detail h3,body.night #total{color:#ea9a7d}
-body.night .spot.active span{color:#fff3dc;background:#922f23}
+body.night.detail h3,body.night #total{color:#f0a3ab}
+body.night .spot.active span{color:#fff3dc;background:#701323}
 .night .vista{mask-image:linear-gradient(transparent,#000 17%,#000 82%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
 /* Foreground lies behind labels and outside picking. */
 #spirits{position:absolute;pointer-events:none;inset:auto 0 -1% 70px;height:53%;background:url(слои/spirits.webp) center bottom/100% 100% no-repeat;mix-blend-mode:multiply}
@@ -17,8 +17,8 @@ body.night .spot.active span{color:#fff3dc;background:#922f23}
 #marks .spot .pin{left:0;top:0;width:var(--diameter);height:var(--diameter);transform:translate(-50%,-50%);border:0;outline:0;background:none;box-shadow:none;color:#211e19}
 #marks .pin svg{width:100%;height:100%;display:block;pointer-events:none}
 .night #marks .spot .pin{color:#f6ead1}
-#marks .spot.active .pin{color:#bd3521}
-.night #marks .spot.active .pin{color:#ff6949}
+#marks .spot.active .pin{color:#701323}
+.night #marks .spot.active .pin{color:#f0a3ab}
 .spot.active .pin::after{content:"";position:absolute;inset:-3px;border:1px solid currentColor;border-radius:49% 45% 51% 47%;animation:echo 4.8s ease-out infinite;pointer-events:none}
 @keyframes echo{from{transform:scale(.7);opacity:.85}75%,to{transform:scale(1.7);opacity:0}}
 @media(prefers-reduced-motion:reduce){.spot.active .pin::after{display:none}}
@@ -31,18 +31,18 @@ body.night .spot.active span{color:#fff3dc;background:#922f23}
 
 #marks .pin{--silk:#fff5df}
 .night #marks .pin{--pigment:#f5e8cb;--silk:#19262c}
-#marks .spot.active .pin{--pigment:#bf3821;--silk:#fff1ce}
-.night #marks .spot.active .pin{--pigment:#ff7855;--silk:#281912}
+#marks .spot.active .pin{--pigment:#701323;--silk:#fff1ce}
+.night #marks .spot.active .pin{--pigment:#f0a3ab;--silk:#281912}
 #view .spot span{transition:none}
 /* Сравнение двух композиций только в карточках с живописью */
-body[data-layout=moon]{--art-w:100vw;--ink-text:#30261c;--rust:#8b3420;--column:clamp(335px,30vw,490px);--gutter:4vw}
+body[data-layout=moon]{--art-w:100vw;--ink-text:#30261c;--rust:#701323;--column:clamp(335px,30vw,490px);--gutter:4vw}
 .painted-scroll canvas{width:100%;height:100%;display:block}
 body[data-layout=moon] aside{inset:0 auto 0 0;width:var(--art-w);height:100%;padding:5vh 0 4vh var(--gutter);border:0;background:linear-gradient(90deg,#f2f1e9f7,#f2f1e9e8 calc(var(--column)*.72),#efeee5c9 calc(var(--column) + 2vw),transparent calc(var(--column) + 16vw));color:var(--ink-text)}
 body[data-layout=moon] aside :is(header,footer,#panel){width:var(--column);max-width:100%;color:var(--ink-text)}
 body[data-layout=moon] #panel{flex:1;min-height:0;margin:3vh 0 1vh;padding:0 12px 0 0;display:block;scrollbar-width:thin}
 body[data-layout=moon] #panel :is(.back,.row){position:static;background:none;color:var(--rust);border-color:#71331650}
 body[data-layout=moon] #panel h2{color:var(--ink-text);font-size:clamp(32px,3.3vw,60px);line-height:1.08;overflow-wrap:anywhere}
-body[data-layout=moon] #panel :is(h3,a,button),body[data-layout=moon] aside footer :is(button,small),body[data-layout=moon] aside header .seal{color:var(--rust);border-color:#8b342075}
+body[data-layout=moon] #panel :is(h3,a,button),body[data-layout=moon] aside footer :is(button,small),body[data-layout=moon] aside header .seal{color:var(--rust);border-color:#70132375}
 body[data-layout=moon] #panel article{padding-bottom:10px;color:var(--ink-text);font-size:clamp(16px,1.16vw,20px);line-height:1.52}
 body[data-layout=moon] #panel .row{margin-top:16px}
 body[data-layout=moon] :is(#split,#vignette,.card-art,nav,#credit){display:none}
@@ -51,7 +51,7 @@ body[data-layout=moon] :is(#split,#vignette,.card-art,nav,#credit){display:none}
 .vision-tools div{background:#fff1d9e8;border:1px solid #93674255;border-radius:22px;padding:3px}
 .vision-tools button,body.night .vision-tools button{font:14px Georgia,serif;color:#482f21;padding:9px 15px;border-radius:20px}
 .vision-tools button[aria-pressed=true],body.night .vision-tools button[aria-pressed=true]{background:#893725;color:#fff1d9}
-.vision-tools button:hover{ text-decoration:underline}
+.vision-tools button:hover{text-decoration-line:underline}
 @media(prefers-reduced-motion:no-preference){.painted-scroll canvas{animation:inkOpen .8s ease-out both}}
 @keyframes inkOpen{from{opacity:0}to{opacity:1}}
 
@@ -85,13 +85,11 @@ body[data-layout=scroll] .vision-tools{right:3vw}
 .painted-scroll canvas{position:absolute;inset:0}
 body[data-layout=moon]{--mw:clamp(265px,23vw,370px);--mh:clamp(174px,24vh,262px);--cut:polygon(0 1%,16% 0,28% 1%,53% 0,83% 1%,99.8% 0,99.3% 23%,100% 52%,99.5% 72%,100% 99%,79% 100%,59% 99%,39% 100%,13% 99%,0 100%,.5% 68%,0 44%,.5% 21%)}
 body[data-layout=moon] #view,body[data-layout=moon]::after{position:fixed;inset:auto 3vw 5vh auto;width:var(--mw);height:var(--mh);clip-path:var(--cut);border-radius:0;box-shadow:none;animation:none}
-body[data-layout=moon]::after{content:"";z-index:4;pointer-events:none;background:linear-gradient(122deg,#d0cfc3,#f3f2eb 38%,#d9d8cb 80%,#f8f6ec);padding:8px;margin:-8px;box-sizing:content-box;outline:1px solid #945e39;outline-offset:-6px}
-body[data-layout=moon] #view{outline:1px solid #a87c47;outline-offset:-2px}
+body[data-layout=moon]::after{content:"";z-index:4;pointer-events:none;background:linear-gradient(122deg,#d0cfc3,#f3f2eb 38%,#d9d8cb 80%,#f8f6ec);padding:3px;margin:-3px;box-sizing:content-box}
+body[data-layout=moon] #view{outline:none}
 body[data-layout=moon] .vista{display:none}
 .vision-tools div{display:flex;gap:3px;border-radius:3px 1px 5px 2px;padding:5px;background:linear-gradient(116deg,#eeede4,#faf9f2 56%,#dadbd1);outline:1px solid #95663775;outline-offset:-4px;box-shadow:0 3px 12px #29160229}
 .vision-tools button,body.night .vision-tools button{border-radius:0;display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:.02em}
-.vision-tools button:before{content:"";width:21px;height:18px;background:currentColor;clip-path:polygon(0 20%,31% 0,68% 18%,100% 0,100% 80%,68% 100%,31% 82%,0 100%,0 20%,8% 24%,8% 87%,27% 76%,27% 12%,8% 24%,0 20%,31% 0,36% 12%,36% 75%,63% 88%,63% 25%,36% 12%,31% 0,68% 18%,73% 25%,73% 88%,93% 76%,93% 13%,73% 25%,68% 18%,31% 0)}
-.vision-tools button[data-layout=moon]:before{clip-path:polygon(0 91%,28% 27%,41% 48%,62% 0,100% 91%,63% 31%,50% 65%,63% 91%,28% 52%,12% 91%)}
 .vision-tools button[aria-pressed=true],body.night .vision-tools button[aria-pressed=true]{background:linear-gradient(108deg,#7b261c,#ad452b 58%,#8d3321);clip-path:polygon(1% 5%,39% 0,98% 4%,100% 91%,73% 99%,0 96%)}
 .vision-tools button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 body aside header #atlasHome{position:static;pointer-events:auto;display:flex;align-items:center;gap:14px;width:auto;padding:0;margin:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
@@ -140,7 +138,7 @@ html.flat body[data-layout=moon] #mood{opacity:1}
 #atlasPhoto[open]{display:grid;place-items:center}
 #atlasPhoto::backdrop{background:rgba(16,19,21,.93)}
 #atlasPhoto img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
-#atlasPhoto button{position:absolute;right:4vw;top:14px;min-height:44px;background:#faf5eb;color:#722e21;padding:8px 18px;font:18px Georgia,serif;border:0;border-radius:4px;cursor:pointer}
+#atlasPhoto button{position:absolute;right:4vw;top:14px;min-height:44px;background:#faf5eb;color:#701323;padding:8px 18px;font:18px Georgia,serif;border:0;border-radius:4px;cursor:pointer}
 #atlasPhoto button:focus-visible{outline:2px solid white;outline-offset:3px}
 
 /* Превью вступления на главном экране */
@@ -156,7 +154,6 @@ html.flat body[data-layout=moon] #mood{opacity:1}
  body.detail aside footer button{min-height:44px;font-size:13px;padding:5px 7px}
  body.detail aside footer .step{flex:0 0 44px;width:44px;padding:0}
  body.detail aside #panel{min-height:0;margin:4px 0 8px;padding:0;overscroll-behavior:contain}
- body.detail aside #panel .back{position:static;padding:5px 0;margin:0 0 6px}
  body.detail aside header{flex:none;margin:5px 0}
  .vision-tools{left:auto;top:8px;right:10px;width:max-content}
  .vision-tools button,body.night .vision-tools button{min-height:44px;font-size:14px;padding:6px 9px}
@@ -224,4 +221,64 @@ html.flat body[data-layout=moon] #mood{opacity:1}
 }
 @media(max-width:355px){
  body .vision-tools div button:before{display:none}
+}
+
+
+/* Стык двух бумажных мазков. Краска растекается под неподвижной надписью. */
+body[data-layout] .vision-tools{right:3vw}
+body .vision-tools div{
+ position:relative;isolation:isolate;display:grid;grid-template-columns:43% 57%;
+ width:260px;gap:0;padding:0;box-shadow:none;background:none;outline:none}
+body .vision-tools div{width:218px}
+body .vision-tools div button::before{content:none}
+.vision-tools div::before,.vision-tools canvas{
+ position:absolute;pointer-events:none;z-index:-1;
+ -webkit-mask:var(--stroke-pair) center/100% 100% no-repeat;mask:var(--stroke-pair) center/100% 100% no-repeat}
+.vision-tools div::before{content:"";inset:-7px -10px;background:var(--map-wash)}
+.vision-tools canvas{inset:-7px -10px;width:calc(100% + 20px);height:calc(100% + 14px)}
+body .vision-tools button,body.night .vision-tools button,
+body .vision-tools button[aria-pressed=true],body.night .vision-tools button[aria-pressed=true]{
+ position:relative;justify-content:center;min-width:0;padding-inline:0;background:transparent;
+ clip-path:none;color:var(--map-text)}
+body .vision-tools div button[aria-pressed=true]{color:var(--rice)}
+.vision-tools button[data-layout=scroll]{--lit:var(--map-lit)}
+.vision-tools button[data-layout=moon]{--lit:var(--scene-lit)}
+body .vision-tools div button[data-layout][aria-pressed]{
+ color:color-mix(in srgb,var(--rice) calc(var(--lit)*100%),var(--map-text))}
+body[data-layout=moon] aside footer button:hover{color:var(--rice);background:var(--blood)}
+@media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px){
+ body:not([data-layout=moon]) nav{background:none}
+ body nav::before{inset:-6px -7px;--brush:var(--stroke-tools)}
+ body nav .map-key{background:none;border:0;isolation:isolate}
+ body nav .minus{z-index:1}
+ body nav .plus::before,body nav .reset::before{
+  content:"";position:absolute;pointer-events:none;z-index:-1;inset:-5px -6px;background:var(--map-wash);
+  -webkit-mask:var(--brush) center/100% 100% no-repeat;mask:var(--brush) center/100% 100% no-repeat}
+ body nav .plus::before{--brush:var(--stroke-zoom);width:100px;height:54px;inset:17px auto auto -28px;transform:rotate(90deg)}
+ body nav .reset::before{--brush:var(--stroke-reset)}
+ body nav .map-key:active{color:var(--action);box-shadow:none}
+ body .vision-tools div{width:178px}
+ body[data-layout] .vision-tools{right:128px;left:auto}
+ body .vision-tools button,body.night .vision-tools button{padding-inline:0;gap:5px}
+}
+
+@media(max-width:599px),(max-aspect-ratio:1/1){
+ body[data-layout] .vision-tools{left:12px;right:auto}
+ body .vision-tools div{width:min(178px,calc(100vw - 148px))}
+}
+
+/* Листание. Рисунок компактнее области нажатия. */
+body.detail aside footer button.step,
+body.detail aside footer button.step:is(:hover,:active,:focus-visible){
+ border:0;border-radius:0;background:none;color:var(--action);box-shadow:none;
+ align-items:center;justify-content:center}
+body.detail aside footer button.step{--arrow:url("data:image/svg+xml,%3Csvg%20xmlns=%22http%3A//www.w3.org/2000/svg%22%20viewBox=%220%200%2042%2032%22%3E%3Cpath%20opacity=%22.36%22%20d=%22M5%2015Q22%2012%2036%2015L30%2019%206%2018Z%22/%3E%3Cpath%20d=%22M39%2013Q26%2012%2011%2015L21%205%2019%203Q13%2010%202%2016L18%2029%2022%2027%2010%2018Q19%2016%2034%2017ZM12%2019L31%2018%2026%2020Z%22/%3E%3C/svg%3E")}
+body.detail aside footer button.step:last-child{--arrow:url("data:image/svg+xml,%3Csvg%20xmlns=%22http%3A//www.w3.org/2000/svg%22%20viewBox=%220%200%2042%2032%22%3E%3Cpath%20opacity=%22.36%22%20d=%22M5%2015Q22%2012%2036%2015L30%2019%206%2018Z%22/%3E%3Cpath%20d=%22M2%2014Q16%2016%2031%2013L20%204%2025%204Q29%209%2040%2015L22%2029%2020%2026%2032%2017Q18%2019%205%2017ZM9%2013L25%2011%2028%2013Z%22/%3E%3C/svg%3E")}
+body.detail aside footer button.step:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+@supports (mask-image:linear-gradient(black,black)) or (-webkit-mask-image:linear-gradient(black,black)){
+ body.detail aside footer button.step{font-size:0}
+ body.detail aside footer button.step::before{
+  content:"";width:28px;height:22px;background:currentColor;
+  -webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat}
+ body.detail aside footer button.step:active::before{opacity:.68}
 }
