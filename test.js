@@ -59,7 +59,7 @@ sections[1].querySelector('summary').click()
 assert(sections[0].open&&sections[1].open&&location.hash===initialHash,'разделы раскрываются независимо без перехода')
 sections[0].querySelector('summary').click()
 assert(!sections[0].open&&sections[1].open,'повторное нажатие сворачивает раздел')
-assert(document.querySelectorAll('footer button').length===2,'внизу две кнопки: места и провинция')
+assert([...document.querySelectorAll('footer button')].map(b=>b.textContent.trim()).join('|')==='Места|О провинции|Персоны','внизу три кнопки: места, провинция, персоны')
 
 go('place/tears');await wait(1500)
 assert(panel.querySelector('h2').textContent==='Ущелье Слёз','прямая ссылка на место')

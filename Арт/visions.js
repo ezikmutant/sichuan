@@ -21,11 +21,13 @@ const vision=(()=>{
  const width=()=>Math.min(510,Math.max(360,innerWidth*.32))
  let dispose,layout="scroll",onLayout=null,setLayout=null
  // Два края одной заливки. Влага опережает пигмент, волокна бумаги неподвижны.
- function inkSwitch(group){
+ function inkSwitch(group,triple=false){
   const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d')
   sheet.width=560;sheet.height=112;sheet.setAttribute('aria-hidden','true')
   group.prepend(sheet)
-  let mix=layout==='moon'?1:0,raf=0
+  const stops=triple?[[-14,155],[151,344],[340,573]]:[[-14,243],[237,573]]
+  const edges=stops[layout==='moon'?1:0].slice(),velocity=[0,0]
+  let raf=0,last=0,target=edges
   const soft=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
   const pigment=ctx.createLinearGradient(0,0,9,112)
   pigment.addColorStop(0,'#912f38');pigment.addColorStop(.4,'#701323');pigment.addColorStop(.87,'#611021');pigment.addColorStop(1,'#832336')
@@ -33,15 +35,14 @@ const vision=(()=>{
    Math.sin(y*.08)+.53*Math.cos(y*.21)+.22*Math.sin(y*.52)+.12*Math.sin(y*2.7),
    Math.sin(y*.11+1)+.47*Math.sin(y*.18)+.21*Math.sin(y*.65)+.16*Math.cos(y*2.1)])
   function drawInk(){
-   const left=soft((mix-.34)/.66),right=soft(mix/.66)
+   const [l,r]=edges
    ctx.clearRect(0,0,560,112)
    for(let layer=0;layer<4;layer++){
     const bleed=[16,8,3,0][layer]
     ctx.globalAlpha=[.13,.24,.46,1][layer];ctx.fillStyle=pigment
     ctx.beginPath()
     for(let edge=0;edge<2;edge++){
-     const t=edge?right:left,wave=4*t*(1-t),sign=edge?1:-1
-     const x=edge?243+330*t:-14+251*t
+     const x=edges[edge],wave=Math.min(1,Math.abs(velocity[edge])/900),sign=edge?1:-1
      for(let j=0;j<=112;j++){
       const y=edge?j:112-j,dy=(y-55)/55
       const curl=rows[y][edge]*(3+wave*8+bleed*.23)+wave*32*(.48-dy*dy)
@@ -50,21 +51,40 @@ const vision=(()=>{
     }
     ctx.closePath();ctx.fill()
    }
-   group.style.setProperty('--map-lit',1-soft((left-.43)/.23))
-   group.style.setProperty('--scene-lit',soft((right-.35)/.24))
+   if(triple){
+    group.querySelectorAll('button').forEach((b,i)=>{
+     const center=[86,245,442][i]
+     b.style.setProperty('--cover',soft((center-l+18)/36)*soft((r-center+18)/36))
+    })
+    return
+   }
+   group.style.setProperty('--map-lit',1-soft((l-99)/58))
+   group.style.setProperty('--scene-lit',soft((r-358)/80))
+  }
+  // Два непрерывных фронта. Смена цели сохраняет положение и скорость обоих.
+  function advance(now){
+   const dt=Math.max(0,Math.min(.05,(now-last)/1000))
+   last=now
+   const forward=target[0]+target[1]>edges[0]+edges[1]
+   let moving=false
+   for(let i=0;i<2;i++){
+    const k=(i===1)===forward?12:9
+    const d=edges[i]-target[i],v=velocity[i],c=v+k*d,fade=Math.exp(-k*dt)
+    edges[i]=target[i]+(d+c*dt)*fade
+    velocity[i]=(v-k*c*dt)*fade
+    if(Math.abs(edges[i]-target[i])>.12||Math.abs(velocity[i])>1)moving=true
+   }
+   if(!moving){edges.splice(0,2,...target);velocity.fill(0)}
+   drawInk()
+   raf=moving?requestAnimationFrame(advance):0
   }
   drawInk()
   return mode=>{
-   cancelAnimationFrame(raf)
-   if(!mode)return
-   const dest=mode==='moon'?1:0,from=mix,start=performance.now()
-   const duration=reduce.matches?0:850*Math.abs(dest-from)
-   function advance(now){
-    const t=duration?Math.min(1,Math.max(0,(now-start)/duration)):1
-    mix=from+(dest-from)*t;drawInk()
-    if(t<1)raf=requestAnimationFrame(advance)
-   }
-   advance(start)
+   if(!mode){cancelAnimationFrame(raf);raf=0;return}
+   target=stops[mode==='dream'?2:mode==='moon'?1:0]
+   if(reduce.matches){
+    cancelAnimationFrame(raf);raf=0;edges.splice(0,2,...target);velocity.fill(0);drawInk()
+   }else if(!raf){last=performance.now();raf=requestAnimationFrame(advance)}
   }
  }
  function stop(){dispose?.();dispose=null}
@@ -89,7 +109,7 @@ const vision=(()=>{
   controls.className='vision-tools'
   controls.innerHTML='<div role="group" aria-label="Режим просмотра"><button data-layout="scroll">Карта</button><button data-layout="moon">Панорама</button></div>'
   document.body.append(controls)
-  const tint=inkSwitch(controls.firstChild)
+  const tint=document.querySelector(".atlasModes")?()=>{}:inkSwitch(controls.firstChild)
   setLayout=change
   function change(mode){
    layout=mode;document.body.dataset.layout=mode
@@ -202,7 +222,7 @@ const vision=(()=>{
   if(id==='leshan')boats.src='Арт/слои/leshan.webp'
   Promise.all([art.decode(),id==='leshan'?boats.decode():null,id==='zigong'?Promise.all([wheel.decode(),stand.decode()]):null]).then(()=>{if(alive){paint=paintLayers(id,art,boats,wheel,stand);ready=true;fit();resume()}}).catch(()=>{if(alive){console.error('Не загружена панорама',file);change('scroll');focusPlace()}})
  }
- return {start,stop,has,width,layout:()=>layout,setLayout:m=>setLayout&&setLayout(m),onChange:f=>{onLayout=f}}
+ return {inkSwitch,start,stop,has,width,layout:()=>layout,setLayout:m=>setLayout&&setLayout(m),onChange:f=>{onLayout=f}}
 })()
 
 // Координаты события совпадают с экранной проекцией знака, включая поворот карты.

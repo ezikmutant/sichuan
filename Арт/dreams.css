@@ -1,0 +1,166 @@
+body .vision-tools:not(.atlasModes){display:none}
+body .vision-tools.atlasModes div{width:292px;grid-template-columns:26% 36% 38%}
+body .atlasModes div button{font:var(--ui-type);letter-spacing:0;min-height:40px}
+body .atlasModes div button[aria-pressed=true]{background:var(--blood);color:var(--rice);clip-path:polygon(2% 5%,99% 1%,98% 97%,1% 99%,3% 82%,0 28%)}
+body aside footer{flex-wrap:wrap;column-gap:13px;row-gap:0}
+#dreamMap,body[data-dream] #view>:not(#dreamMap),body[data-dream] :is(#credit,#compass,#vignette){display:none!important}
+body[data-dream] #dreamMap{display:block!important;position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(ellipse,#caa468,transparent 79%),var(--map-base)}
+
+#dreamMap:active{cursor:grabbing}
+.dreamBoard{position:absolute;background-size:100% 100%;box-shadow:0 3px 20px #341c0e42;outline:1px solid #a87b41;outline-offset:3px}
+#dreamMap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#dreamMap .dreamPin{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;padding:0;background:none;border:0;overflow:visible}
+.dreamPin span{position:absolute;top:26px;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:146px;padding:3px 9px 4px;color:#452712;background:#ffe9bafa;font:var(--ui-type);line-height:1.13;clip-path:polygon(1% 4%,70% 0,100% 4%,98% 54%,100% 97%,40% 100%,0 96%,2% 60%)}
+.dreamPin.quiet span{opacity:0}
+#dreamMap .dreamPin:is(:hover,:focus-visible,[aria-pressed=true]){z-index:3}
+#dreamMap .dreamPin:is(:hover,:focus-visible,[aria-pressed=true]) span{background:#782415;color:#fff4d4;opacity:1}
+body .dreamArt{display:block;width:100%;padding:0;margin:16px 0 8px;cursor:zoom-in;overflow:hidden}
+.dreamArt img{width:100%;display:block}
+.dreamArt.crop{aspect-ratio:2}
+.dreamArt.crop img{width:350%;max-width:none;transform:translate(-14%,-3%)}
+#dreamArt{padding:0;border:0;background:none;max-width:100vw;max-height:100dvh}
+#dreamArt::backdrop{background:#100e0bea}
+#dreamArt button{position:fixed;right:18px;top:14px;background:var(--map-base);color:var(--map-text);padding:10px 15px;font:var(--ui-type)}
+#dreamArt img{display:block;max-width:96vw;max-height:94dvh;cursor:zoom-in}
+#dreamArt.large img{max-width:none;max-height:none;min-width:120vw;cursor:zoom-out}
+@media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px){
+ body .vision-tools.atlasModes{top:8px;left:10px;right:auto}
+ body .vision-tools.atlasModes div{width:min(270px,calc(100vw - 24px))}
+ body:is(.list,.reading) .atlasModes{display:none}
+
+ body[data-dream] aside{background:var(--map-base)}
+
+ body[data-dream].list aside{height:100%}
+}
+.portraits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,44%),1fr));gap:22px 16px;margin:20px 0}
+.portraits a{color:var(--action);text-align:center;text-decoration:none;font:var(--reading-type)}
+.portraits a:hover{text-decoration:underline}
+.portraits img{width:100%;aspect-ratio:1;object-fit:cover;display:block;margin-bottom:8px}
+body #panel .personArt{max-width:320px;margin:18px auto}
+#panel article .personArt img{margin:0}
+body.detail aside footer{gap:0 12px}
+#panel article h3{margin:24px 0 10px}
+body .atlasModes div button[aria-pressed],body.night .atlasModes div button[aria-pressed]{background:none;clip-path:none;color:color-mix(in srgb,var(--rice) calc(var(--cover)*100%),var(--map-text))}
+body[data-dream] #dreamMap{background:var(--map-base)}
+#dreamMap:before{content:'';position:absolute;inset:0;background:url('dream-horizon.webp') center/cover;opacity:.26;filter:brightness(1) hue-rotate(0deg) saturate(.48) blur(1.6px);transform:scale(1.012)}
+body.night #dreamMap:before{opacity:.29;filter:brightness(.42) hue-rotate(135deg) saturate(.35) blur(1.6px)}
+.dreamBoard{box-shadow:none;outline:none}
+#dreamMap .dreamPin.quiet:not(:hover,:focus-visible,[aria-pressed=true]) span{pointer-events:none}
+#dreamMap .dreamPin span{max-width:134px;font-size:13px;text-wrap:balance}
+@media(min-width:901px) and (orientation:landscape){
+ body[data-dream] #view{left:var(--side)}
+ html:not(.flat) body[data-dream] nav .seg{display:flex}
+}
+body.detail #panel:has(.dreamArt){display:block}
+body #panel .dreamArt{flex:none}
+body #panel .personArt{max-width:250px;margin:18px 0}
+#dreamArt img{width:auto;min-width:min(64vh,84vw)}
+body.night #dreamMap .dreamPin:not(:hover,:focus-visible,[aria-pressed=true]) span{background:#192a32e8;color:#fbe2b8}
+body #panel .portraits{grid-template-columns:repeat(auto-fill,minmax(min(150px,45%),1fr));gap:24px 18px;max-width:100%;margin-top:16px}
+.portraits a{display:flex;align-items:center;flex-direction:column}
+.portraits img{width:91%;max-width:182px;margin:0 auto 6px;mask:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MDAgNDAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj4KIDxkZWZzPgogIDxmaWx0ZXIgaWQ9Indhc2giIHg9Ii0xNSUiIHk9Ii0xNSUiIHdpZHRoPSIxMzAlIiBoZWlnaHQ9IjEzMCUiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+CiAgIDxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIuMDI1IC4wNTIiIG51bU9jdGF2ZXM9IjUiIHNlZWQ9IjQxIiByZXN1bHQ9InN0YWluIi8+CiAgIDxmZURpc3BsYWNlbWVudE1hcCBpbj0iU291cmNlR3JhcGhpYyIgaW4yPSJzdGFpbiIgc2NhbGU9IjM4IiB4Q2hhbm5lbFNlbGVjdG9yPSJSIiB5Q2hhbm5lbFNlbGVjdG9yPSJHIiByZXN1bHQ9IndldCIvPgogICA8ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjE5IC4zNyIgbnVtT2N0YXZlcz0iMyIgc2VlZD0iMTMiIHJlc3VsdD0icGFwZXIiLz4KICAgPGZlRGlzcGxhY2VtZW50TWFwIGluPSJ3ZXQiIGluMj0icGFwZXIiIHNjYWxlPSIxMyIgeENoYW5uZWxTZWxlY3Rvcj0iUiIgeUNoYW5uZWxTZWxlY3Rvcj0iQiIvPgogIDwvZmlsdGVyPgogIDxwYXRoIGlkPSJicnVzaCIgZD0iTTI5IDQwUTU0IDIwIDk5IDI0TDIwOCAxOCAxNzQgMjMgMzQzIDE2IDMyMyAyMSAzNzEgMjQgMzc1IDY5IDM4MCA1NSAzNzQgMTgyIDM4MSAxNjYgMzczIDMxMyAzNzcgMzAxIDM2OCAzNjVRMzE2IDM3NyAxNzcgMzc0TDE5NiAzNzkgNjMgMzczIDkxIDM2OSAyOSAzNjUgMjIgMzA1IDI2IDMyMCAxOSAxODYgMjQgMjA3IDIxIDgzIDI4IDEwOVoiLz4KIDwvZGVmcz4KIDxnIGZpbHRlcj0idXJsKCN3YXNoKSIgZmlsbD0id2hpdGUiPgogIDx1c2UgaHJlZj0iI2JydXNoIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTkgLTE3KSBzY2FsZSgxLjA5KSIgb3BhY2l0eT0iLjIzIi8+CiAgPHVzZSBocmVmPSIjYnJ1c2giIHRyYW5zZm9ybT0idHJhbnNsYXRlKC04IC0xMCkgc2NhbGUoMS4wNSkiIG9wYWNpdHk9Ii40NCIvPgogIDx1c2UgaHJlZj0iI2JydXNoIi8+CiAgPHBhdGggb3BhY2l0eT0iLjYiIGQ9Ik0xNyAzOUwxNzIgOCA1NCAyOFpNMTMgMjg4TDE4IDM4MyAxMzAgMzgyIDI2IDM3MVpNMjIyIDM4OUwzODcgMzcyIDM3OSAzMTIgMzczIDM2OFpNMzgyIDE1TDM4OCAxMjYgMzkxIDUxWiIvPgogPC9nPgo8L3N2Zz4K) center/100% 100% no-repeat}
+.portraits a:nth-child(even) img{mask-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MDAgNDAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj4KIDxkZWZzPgogIDxmaWx0ZXIgaWQ9Indhc2giIHg9Ii0xNSUiIHk9Ii0xNSUiIHdpZHRoPSIxMzAlIiBoZWlnaHQ9IjEzMCUiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+CiAgIDxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIuMDI1IC4wNTIiIG51bU9jdGF2ZXM9IjUiIHNlZWQ9IjI2IiByZXN1bHQ9InN0YWluIi8+CiAgIDxmZURpc3BsYWNlbWVudE1hcCBpbj0iU291cmNlR3JhcGhpYyIgaW4yPSJzdGFpbiIgc2NhbGU9IjM4IiB4Q2hhbm5lbFNlbGVjdG9yPSJSIiB5Q2hhbm5lbFNlbGVjdG9yPSJHIiByZXN1bHQ9IndldCIvPgogICA8ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjE5IC4zNyIgbnVtT2N0YXZlcz0iMyIgc2VlZD0iMTMiIHJlc3VsdD0icGFwZXIiLz4KICAgPGZlRGlzcGxhY2VtZW50TWFwIGluPSJ3ZXQiIGluMj0icGFwZXIiIHNjYWxlPSIxMyIgeENoYW5uZWxTZWxlY3Rvcj0iUiIgeUNoYW5uZWxTZWxlY3Rvcj0iQiIvPgogIDwvZmlsdGVyPgogIDxwYXRoIGlkPSJicnVzaCIgZD0iTTI5IDQwUTU0IDIwIDk5IDI0TDIwOCAxOCAxNzQgMjMgMzQzIDE2IDMyMyAyMSAzNzEgMjQgMzc1IDY5IDM4MCA1NSAzNzQgMTgyIDM4MSAxNjYgMzczIDMxMyAzNzcgMzAxIDM2OCAzNjVRMzE2IDM3NyAxNzcgMzc0TDE5NiAzNzkgNjMgMzczIDkxIDM2OSAyOSAzNjUgMjIgMzA1IDI2IDMyMCAxOSAxODYgMjQgMjA3IDIxIDgzIDI4IDEwOVoiLz4KIDwvZGVmcz4KIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwMCAwKSBzY2FsZSgtMSAxKSIgZmlsdGVyPSJ1cmwoI3dhc2gpIiBmaWxsPSJ3aGl0ZSI+CiAgPHVzZSBocmVmPSIjYnJ1c2giIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xOSAtMTcpIHNjYWxlKDEuMDkpIiBvcGFjaXR5PSIuMjMiLz4KICA8dXNlIGhyZWY9IiNicnVzaCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTggLTEwKSBzY2FsZSgxLjA1KSIgb3BhY2l0eT0iLjQ0Ii8+CiAgPHVzZSBocmVmPSIjYnJ1c2giLz4KICA8cGF0aCBvcGFjaXR5PSIuNiIgZD0iTTE3IDM5TDE3MiA4IDU0IDI4Wk0xMyAyODhMMTggMzgzIDEzMCAzODIgMjYgMzcxWk0yMjIgMzg5TDM4NyAzNzIgMzc5IDMxMiAzNzMgMzY4Wk0zODIgMTVMMzg4IDEyNiAzOTEgNTFaIi8+CiA8L2c+Cjwvc3ZnPgo=);transform:rotate(.9deg)}
+.portraits a:nth-child(odd) img{transform:rotate(-.8deg)}
+#dreamMap .dreamPin.outside span{visibility:hidden}
+/* Смена мира. У туши свой непрерывный холст, он не участвует в растворении карт. */
+.atlasModes{view-transition-name:atlas-modes}
+::view-transition{pointer-events:none}
+::view-transition-group(atlas-modes){z-index:10;animation:none}
+::view-transition-old(atlas-modes){display:none}
+::view-transition-new(atlas-modes){animation:none;mix-blend-mode:normal}
+::view-transition-group(root){animation-duration:1050ms}
+::view-transition-old(root){animation:world-depart 950ms cubic-bezier(.42,0,.4,1) both;mix-blend-mode:normal}
+::view-transition-new(root){animation:world-arrive 1050ms cubic-bezier(.35,0,.23,1) both;mix-blend-mode:normal}
+@keyframes world-depart{0%{opacity:1;filter:blur(0)}55%{opacity:.68}100%{opacity:0;filter:blur(5px)}}
+@keyframes world-arrive{0%,9%{opacity:0;filter:blur(6px)}60%{opacity:.84}100%{opacity:1;filter:blur(0)}}
+@media(min-width:901px) and (orientation:landscape) and (min-height:541px){
+ body .vision-tools.atlasModes{right:3vw;left:auto}
+}
+
+/* Подписи ракурса на пёстрой живописи. Значки сохраняют стиль атласа. */
+body[data-dream] nav .seg{--rim:#fff9e9;--map-text:#291e15;--action:#77182a}
+body.night[data-dream] nav .seg{--rim:#10212c;--map-text:#fff6de;--action:#ffdb87}
+body[data-dream] nav .seg button{
+ paint-order:stroke fill;-webkit-text-stroke:3px var(--rim);text-shadow:0 0 2px var(--rim)
+}
+body[data-dream] nav .seg button::after{
+ filter:drop-shadow(0 1px 0 var(--rim)) drop-shadow(0 -1px 0 var(--rim))
+}
+
+/* Режимы и навигация при узком экране и повороте. */
+body.detail aside footer #people + .step{margin-inline-start:auto}
+body.detail aside footer{container-type:inline-size}
+@container(max-width:350px){
+ body.detail aside footer :is(#about,#people,#catalog){font-size:13px}
+}
+@media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px){
+ body.detail:not(.spread) aside footer{column-gap:5px;flex-wrap:nowrap}
+ body.detail:not(.spread) aside footer :is(#about,#catalog,#people){padding-inline:0}
+ body.detail:not(.spread) aside footer .step{padding:0;flex:0 0 44px}
+ body.detail:not(.spread) aside footer:has(.step){justify-content:space-between}
+ body .vision-tools.atlasModes div{width:min(270px,calc(100vw - 142px))}
+ body .vision-tools.atlasModes div button{white-space:nowrap;font-size:13px}
+}
+@media(max-width:599px),(max-aspect-ratio:1/1){
+ body[data-dream]:not(.list) aside{height:42%}
+ body[data-dream]:not(.list) #view{inset:0 0 42%}
+ body[data-dream]:not(.list) nav{--keys:max(64px,calc(29% - 68px))}
+ body.detail:not([data-layout]):not([data-dream]) #view{bottom:48%}
+}
+@media(max-width:374px){
+ body .vision-tools.atlasModes div{width:calc(100vw - 84px)}
+ body:not([data-layout=moon]) nav .seg{position:fixed;top:61px;right:9px;background:var(--map-wash)}
+ body:not([data-layout=moon]) nav{--keys:max(110px,calc(28% - 70px))!important}
+ body.detail:not(.spread) aside footer :is(#catalog,#people,#about){font-size:12px}
+ body.detail:not(.spread) aside footer{column-gap:3px}
+}
+@media(max-width:599px) and (max-height:670px){
+ body:not(.detail,.reading,.list) aside{height:42%}
+ body:not(.detail,.reading,.list) #view{bottom:42%}
+}
+@media(min-width:600px) and (orientation:landscape) and (max-width:900px),(min-width:600px) and (orientation:landscape) and (max-width:1000px) and (max-height:540px){
+ body .vision-tools.atlasModes{left:auto;right:130px}
+ body .vision-tools.atlasModes div{width:min(260px,calc(100vw - var(--side) - 148px))}
+ body[data-dream]:not(.spread) aside{height:100%}
+}
+#dreamMap .dreamPin{cursor:pointer;touch-action:none}
+#dreamMap .dreamPin span{margin:0;cursor:pointer}
+#dreamMap .dreamPin.quiet:not(:focus-visible,[aria-pressed=true]) span{pointer-events:none}
+#dreamMap .dreamPin:focus-visible{outline:2px solid var(--action);outline-offset:1px}
+body.detail aside footer button.step{min-width:38px}
+@container(max-width:325px){
+ body.detail aside footer :is(#about,#people,#catalog){font-size:12px}
+}
+.dreamOriginal{margin:14px 0 12px}
+.dreamOriginal figcaption{font:var(--ui-type);color:inherit}
+body #panel .dreamOriginal .dreamArt{max-width:min(100%,max(210px,calc(100dvh - 420px)));margin:0 0 6px}
+@media(max-width:599px),(max-aspect-ratio:1/1),(min-width:600px) and (max-width:900px) and (orientation:landscape),(max-height:540px) and (max-width:1000px){
+ body[data-dream]:not([data-layout=moon]) nav{
+  inset:auto 10px calc(42% + 4px) auto;display:flex;align-items:center;
+  height:44px;background:none
+ }
+ body[data-dream]:not(.detail):is(.list,.reading) nav{display:none}
+ body[data-dream] nav::before,body[data-dream] nav .map-key::before{display:none}
+ body[data-dream] nav .seg,body[data-dream] nav .map-key{
+  position:static;inset:auto;transform:none;border:0;background:none
+ }
+ body[data-dream] nav .seg button{width:78px}
+ body[data-dream] .vision-tools.atlasModes div{width:min(270px,calc(100vw - 30px))}
+ body[data-dream] .vision-tools.atlasModes{left:50%;right:auto;transform:translateX(-50%)}
+}
+@media(min-width:600px) and (orientation:landscape) and (max-width:900px),(min-width:600px) and (orientation:landscape) and (max-width:1000px) and (max-height:540px){
+ body[data-dream]:not([data-layout=moon]) nav{bottom:4px}
+ body[data-dream] .vision-tools.atlasModes{left:calc((100vw + var(--side))/2)}
+ body[data-dream] .vision-tools.atlasModes div{width:min(260px,calc(100vw - var(--side) - 24px))}
+}
+
+/* Подложка и острова переходят в сумерки одновременно. */
+@media(prefers-reduced-motion:no-preference){
+ body[data-dream]{--twilight:3.4s}
+ body.night[data-dream]{--twilight:2.6s}
+ body[data-dream] #dreamMap{transition:background-color var(--twilight) ease-in-out}
+ body[data-dream] #dreamMap::before{transition:filter var(--twilight) ease-in-out,opacity var(--twilight) ease-in-out}
+
+}
+
+body .atlasModes div:not(:has(canvas)) button[aria-pressed=true]{background:var(--blood);color:var(--rice)}

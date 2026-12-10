@@ -302,12 +302,12 @@ html.flat body nav #compass{display:none}
 }
 
 /* Навигация внизу статьи */
-body aside footer :is(#catalog,#about)::before{content:none}
-body aside footer :is(#catalog,#about),
-body aside footer :is(#catalog,#about):is(:hover,:active,:focus-visible){
+body aside footer :is(#catalog,#about,#people)::before{content:none}
+body aside footer :is(#catalog,#about,#people),
+body aside footer :is(#catalog,#about,#people):is(:hover,:active,:focus-visible){
  background:none;color:var(--action);text-decoration:underline 1px;text-underline-offset:3px;
  text-decoration-color:color-mix(in srgb,currentColor 46%,transparent);transition:text-decoration-color .18s}
-body aside footer :is(#catalog,#about):is(:hover,:active,:focus-visible){text-decoration-color:currentColor}
+body aside footer :is(#catalog,#about,#people):is(:hover,:active,:focus-visible){text-decoration-color:currentColor}
 body aside footer #catalog{padding-inline-start:0}
 body aside footer #catalog small{opacity:.78}
 

@@ -146,15 +146,15 @@ function setup(){
   camera.up.set(-Math.cos(a)*Math.sin(r),Math.cos(a)*Math.cos(r),Math.sin(a))
   camera.lookAt(look);camera.left=-cx/D;camera.right=(W-cx)/D;camera.top=cy/D;camera.bottom=(cy-H)/D
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  valley(a)
+  valley(a,camera)
   uniforms.uFlow.lastDraw=performance.now()
   renderer.render(scene,camera)
  }
- function screen(u,v){
-  vec.set(u-.5,.5-v,elevation(u,v)).project(camera)
+ function screen(u,v,z=elevation(u,v)){
+  vec.set(u-.5,.5-v,z).project(camera)
   return [(1+vec.x)*w()/2,(1-vec.y)*h()/2]
  }
- world3D={render,screen,grade,hollows:valley.hollows,setNight(on){uniforms.uDark.value=on?1:0;
+ world3D={render,screen,grade,detailHit:valley.hit,hollows:valley.hollows,setNight(on){uniforms.uDark.value=on?1:0;
   uniforms.uEdge.value.setHex(on?0x0e0c0a:0xfbf2df)
   uniforms.uTint.value.setRGB(...(on?[.30,.32,.37]:[1,1,1]))
   amb.intensity=on?.5:.85;amb.color.setHex(on?0x2b3a4a:0xb9c9d6)

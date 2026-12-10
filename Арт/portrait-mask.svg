@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="none">
+ <defs>
+  <filter id="wash" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".025 .052" numOctaves="5" seed="41" result="stain"/>
+   <feDisplacementMap in="SourceGraphic" in2="stain" scale="38" xChannelSelector="R" yChannelSelector="G" result="wet"/>
+   <feTurbulence type="fractalNoise" baseFrequency=".19 .37" numOctaves="3" seed="13" result="paper"/>
+   <feDisplacementMap in="wet" in2="paper" scale="13" xChannelSelector="R" yChannelSelector="B"/>
+  </filter>
+  <path id="brush" d="M29 40Q54 20 99 24L208 18 174 23 343 16 323 21 371 24 375 69 380 55 374 182 381 166 373 313 377 301 368 365Q316 377 177 374L196 379 63 373 91 369 29 365 22 305 26 320 19 186 24 207 21 83 28 109Z"/>
+ </defs>
+ <g filter="url(#wash)" fill="white">
+  <use href="#brush" transform="translate(-19 -17) scale(1.09)" opacity=".23"/>
+  <use href="#brush" transform="translate(-8 -10) scale(1.05)" opacity=".44"/>
+  <use href="#brush"/>
+  <path opacity=".6" d="M17 39L172 8 54 28ZM13 288L18 383 130 382 26 371ZM222 389L387 372 379 312 373 368ZM382 15L388 126 391 51Z"/>
+ </g>
+</svg>

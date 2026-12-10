@@ -51,7 +51,10 @@ const atlasSearch=(()=>{
  add({id:'home',title:'Сычуань',href:'#',kind:'Карта',html:atlasIntro,aliases:'四川'})
  const ignore=new Set(words('а в во на с со к ко у о об и или из где как что по для от за под про это есть можно найти кто такой такая какие'))
  function find(query){
-  const all=words(query)
+  const inputWords=words(query)
+  const dreamIndex=inputWords.findIndex((w,i)=>['мир','мире','мира'].includes(w)&&inputWords[i+1]==='снов')
+  const scoped=dreamIndex>=0&&inputWords.some((w,i)=>!ignore.has(w)&&i!==dreamIndex&&i!==dreamIndex+1)
+  const all=scoped?inputWords.filter((_,i)=>i!==dreamIndex&&i!==dreamIndex+1):inputWords
   const terms=[...new Set(all.filter(w=>!ignore.has(w)))]
   if(!terms.length)return []
   const keys=all.map(stem)
@@ -63,6 +66,7 @@ const atlasSearch=(()=>{
   }))
 
   for(const doc of docs){
+   if(scoped&&!doc.href.startsWith("#dream"))continue
    if(required.some(name=>!doc.mentions.has(name)))continue
    const lines=new Map()
    let total=0,indirect=false
@@ -131,7 +135,7 @@ function mountSearch(){
    const a=document.createElement('a'),title=document.createElement('span'),text=document.createElement('div')
    a.href=doc.href
    title.textContent=doc.title
-   text.textContent=(doc.kind==='Место'?'':doc.kind+' · ')+snippet
+   text.textContent=(doc.kind==='Место'?'Сычуань · ':doc.kind+' · ')+snippet
    a.append(title,text);results.append(a)
    a.onclick=e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return

@@ -40,7 +40,7 @@ body {
  --reading-type:400 var(--reading-size)/1.5 var(--serif)
 }
 body aside header{container-type:inline-size;display:flex;align-items:center;justify-content:space-between;gap:clamp(12px,2vw,32px);padding-right:12px;flex-shrink:0}
-body aside header :is(#atlasHome,#openSearch),body aside footer :is(#catalog,#about),
+body aside header :is(#atlasHome,#openSearch),body aside footer :is(#catalog,#about,#people),
 body #panel :is(.source,.back,.entry,.filmPreview span),body .vision-tools div button[data-layout],
 body #atlasFinder :is(#searchTitle,#atlasResults button){
  font:var(--ui-type);text-transform:none;letter-spacing:normal
@@ -66,7 +66,7 @@ body #atlasFinder :is(input,#atlasResults,#atlasResults a span,#atlasResults a d
 body aside #panel h2{margin:0 0 6px}
 body aside #panel>h3{margin:0 0 16px}
 body aside #panel article p{margin:0 0 12px}
-body aside footer :is(#about,#catalog){padding-inline:0;min-height:40px}
+body aside footer :is(#about,#catalog,#people){padding-inline:0;min-height:40px}
 body aside footer #total{font:inherit}
 @media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px){
  body{--title-size:28px;--reading-size:15px}

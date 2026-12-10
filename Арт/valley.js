@@ -125,21 +125,24 @@ function addValley(T,scene,mesh,uniforms,render){
  let handle=0,last=0
  function tick(now){
   if(!world3D||document.hidden||reduced.matches||parent!==window){handle=0;return}
-  if(now-last>39){last=now;clock.value=now*.001;if(now-(clock.lastDraw||0)>24)render()}
+  if(!document.body.hasAttribute('data-dream')&&now-last>39){last=now;clock.value=now*.001;if(now-(clock.lastDraw||0)>24)render()}
   handle=requestAnimationFrame(tick)
  }
  function resume(){if(!handle&&parent===window&&!document.hidden&&!reduced.matches)handle=requestAnimationFrame(tick)}
  document.addEventListener('visibilitychange',resume);reduced.addEventListener('change',resume)
- function update(a){
+ const details=addLandmarks(T,scene,uniforms,ground,render)
+ function update(a,camera){
   angle.value=Math.sin(a)
   // При перелёте камера останавливается на 2.45×. К этому моменту уже виден силуэт.
   const t=Math.max(0,Math.min(1,(scale-1.12)/1.82))
   reveal.value=t*t*(3-2*t)*.86
   shades.visible=reveal.value>.008&&document.body.dataset.layout!=='moon'
+  details(shades.visible?reveal.value:0,camera)
   // Ночная дымка скользит над краем сетки, не обрезаясь по высоте гор.
   for(const mist of veils)mist.material.depthTest=uniforms.uDark.value===0
   resume()
  }
- update.hollows=()=>shades.visible&&reveal.value>.23?hollows:[]
+ update.hit=details.hit
+ update.hollows=()=>shades.visible&&reveal.value>.23?hollows.concat(details.quiet()):[]
  return update
 }

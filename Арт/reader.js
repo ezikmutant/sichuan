@@ -1,3 +1,4 @@
+let wantedLayout=null
 const view=$('view'),panel=$('panel'),land=$('land'),marks=$('marks')
 let scale=1,x=0,y=0,current=-1,saved=null,backTo='map',timer,nightMode=false
 const footer=document.querySelector('aside footer')
@@ -168,6 +169,13 @@ function linkify(html,self){
  })(box)
  return box.innerHTML
 }
+function placeSteps(prefix,prev,next){
+ for(const [target,label,arrow] of [[prev,'Предыдущее место','‹'],[next,'Следующее место','›']]){
+  const button=document.createElement('button')
+  button.className='step';button.setAttribute('aria-label',label);button.textContent=arrow
+  button.onclick=()=>go(prefix+target,true);footer.append(button)
+ }
+}
 function openPlace(i,viaArrow=false,mapPixels){
  const fromList=document.body.classList.contains('list')
  if(!document.body.classList.contains('detail'))backTo=fromList?'list':'map'
@@ -177,11 +185,7 @@ function openPlace(i,viaArrow=false,mapPixels){
 
  const prev=places[(current-1+places.length)%places.length][0],next=places[(current+1)%places.length][0]
  panel.innerHTML='<h2>'+name+'</h2>'+(subtitle?'<h3>'+subtitle+'</h3>':'')+'<article>'+linkify(bio?bio[1]:'<p>'+description+'</p>',id)+'</article>'+unityPictures(id)+(bio?sourceLink():'')
- for(const [target,label,arrow] of [[prev,'Предыдущее место','‹'],[next,'Следующее место','›']]){
-  const button=document.createElement('button')
-  button.className='step';button.setAttribute('aria-label',label);button.textContent=arrow
-  button.onclick=()=>go('place/'+target,true);footer.append(button)
- }
+ placeSteps('place/',prev,next)
  setSide(vision.has(id)?vision.width():widthFor(bio?bio[1]:description));applyMood(id)
  typo(panel);panel.scrollTop=0;focusPlace(false,viaArrow,mapPixels);focusHeading();announce('Открыто: '+name)
 }
@@ -191,7 +195,7 @@ function indexHeader(title,target=''){
 }
 function showList(){
  setView('list');current=-1;setSide(360);applyMood(null)
- panel.innerHTML=indexHeader('Все места')+places.map(p=>`<a class="entry" href="#place/${p[0]}">${p[1]}</a>`).join('')
+ panel.innerHTML=indexHeader('Места')+places.map(p=>`<a class="entry" href="#place/${p[0]}">${p[1]}</a>`).join('')
  typo(panel);panel.scrollTop=0;draw();focusHeading();announce('Каталог: '+places.length+' мест')
 }
 function notFound(kind){
@@ -286,8 +290,20 @@ view.oncontextmenu=e=>e.preventDefault()
 let dragFrame=0
 function queueDraw(){if(!dragFrame)dragFrame=requestAnimationFrame(()=>{dragFrame=0;draw()})}
 let orbiting=false,downAt=null
+function mapDetail(e,hover=false){
+ const r=view.getBoundingClientRect()
+ const id=world3D?.detailHit(e.clientX-r.left,e.clientY-r.top,hover)
+ return id&&points[places.findIndex(p=>p[0]===id)]
+}
+view.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||fingers.size)return
+ const skip=e.target.closest('nav,aside,.spot,button')
+ if(skip)world3D?.detailHit(-Infinity,-Infinity,true)
+ view.style.cursor=!skip&&mapDetail(e,true)?'pointer':''
+})
+view.addEventListener('pointerleave',()=>{world3D?.detailHit(-Infinity,-Infinity,true);view.style.cursor=''})
 view.onpointerdown=e=>{if(e.target.closest('nav,aside'))return;stopFlight()
- const spot=e.target.closest('.spot');downAt={x:e.clientX,y:e.clientY,spot,moved:e.button!==0||e.shiftKey||fingers.size>0}
+ const spot=e.target.closest('.spot')||(!e.target.closest('button')&&mapDetail(e));downAt={x:e.clientX,y:e.clientY,spot,moved:e.button!==0||e.shiftKey||fingers.size>0}
  orbiting=e.button===2||e.shiftKey
  view.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY]);twist=0;turning=false}
 view.onpointermove=e=>{let prev=fingers.get(e.pointerId);if(!prev)return
@@ -319,6 +335,7 @@ panel.addEventListener('click',e=>{
 photo.onclick=()=>photo.close()
 window.addEventListener('hashchange',()=>{if(photo.open)photo.close();if($('atlasFinder').open)$('atlasFinder').close()})
 window.onkeydown=e=>{
+ if(dreams.key(e))return
  if($('atlasFinder').open||photo.open||document.querySelector('#inkFilm[open]'))return
  if(e.key==='Escape'){if(document.body.classList.contains('detail'))leavePlace();else if(document.body.className.replace('night','').trim())go('');return}
  if(current>=0&&document.body.classList.contains('detail')&&['ArrowRight','ArrowLeft'].includes(e.key)){const d=e.key==='ArrowRight'?1:-1;go('place/'+places[(current+d+places.length)%places.length][0],true)}
@@ -346,9 +363,30 @@ function go(hash,viaArrow=false,mapPixels){
  if(cur!==hash)history.pushState(null,'','#'+hash)
  applyHash(viaArrow,mapPixels)
 }
-function applyHash(viaArrow=false,mapPixels){
+let worldTransition,routeVersion=0
+function applyHash(viaArrow=false,mapPixels,initial=false){
+ const version=++routeVersion
+ const target=location.hash.split('/')[0]
+ const crossing=target!=='#people'&&(target==='#dream')!==document.body.hasAttribute('data-dream')
+ const render=()=>{
+  if(version!==routeVersion)return
+  renderHash(viaArrow,mapPixels)
+  dreams.restore()
+ }
+ worldTransition?.skipTransition()
+ if(initial||!crossing||matchMedia('(prefers-reduced-motion: reduce)').matches)return render()
+ if(!document.startViewTransition){
+  render()
+  view.animate([{opacity:.25},{opacity:1}],{duration:760,easing:'ease-out'})
+  return
+ }
+ const transition=worldTransition=document.startViewTransition(render)
+ transition.finished.finally(()=>{if(worldTransition===transition)worldTransition=null})
+}
+function renderHash(viaArrow,mapPixels){
  const raw=location.hash.replace(/^#/,''),parts=raw.split('/'),kind=parts[0],id=parts[1]
- if(kind==='place'){wantedLayout=parts[2]==='panorama'?'moon':null;const i=places.findIndex(p=>p[0]===id);if(!id)overview(true);else if(i>=0)openPlace(i,viaArrow,mapPixels);else notFound('place')}
+ if(dreams.route(kind,id))return
+ if(kind==='place'){wantedLayout=parts[2]==='panorama'?'moon':wantedLayout;const i=places.findIndex(p=>p[0]===id);if(!id)overview(true);else if(i>=0)openPlace(i,viaArrow,mapPixels);else notFound('place')}
  else if(kind==='read'){const i=places.findIndex(p=>p[0]===id);if(!id)overview(true);else if(i>=0)openPlace(i);else notFound('place')}
  else if(kind==='chapter')chapter(id||'')
  else if(kind==='list')showList()
@@ -437,4 +475,5 @@ split.onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preven
  manualSide=clamp(cur+(e.key==='ArrowRight'?24:-24),280,Math.min(760,innerWidth*.62))
  document.documentElement.style.setProperty('--side',manualSide+'px');draw()}
 
-if(location.hash)applyHash()
+dreams.init()
+if(location.hash)applyHash(false,undefined,true)
