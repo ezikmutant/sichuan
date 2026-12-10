@@ -101,7 +101,7 @@ const dreams=(()=>{
    placeSteps('dream/',dreamPlaces[(i+n-1)%n].id,dreamPlaces[(i+1)%n].id)
    panel.innerHTML=indexHeader(p.title,previous==='dream/list'?'dream/list':'dream')+'<p>'+p.html+'</p>'+p.photos.map(n=>image(n,p.title,n===1)).join('')
   }else{
-   panel.innerHTML='<h1>Мир Снов</h1><p>'+dreamLegend+'</p><figure class="dreamOriginal">'+image(1,'Авторская карта Мира Снов')+'<figcaption>'+dreamCredit+'</figcaption></figure><button class="source" onclick="this.previousElementSibling.querySelector(&quot;button&quot;).click()">Авторская карта и легенда ↗</button>'
+   panel.innerHTML='<h1>Мир Снов</h1><p>'+dreamLegend+'</p><figure class="dreamOriginal">'+image(1,'Карта Мира Снов')+'</figure><button class="source" onclick="this.previousElementSibling.querySelector(&quot;button&quot;).click()">Карта и легенда ↗</button>'
   }
   previous=hash;typo(panel);panel.scrollTop=0;focusHeading();announce(panel.querySelector('h1,h2').textContent)
   if(dream){map??=dreamMap(root);map.show(people?dreamPlaces.find(a=>'dream/'+a.id===lastDream):p);volume()}

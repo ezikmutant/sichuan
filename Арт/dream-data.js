@@ -21,8 +21,7 @@ const dreamPlaces=[
  ['turtle',88,82,[13],'Врата Чёрной Черепахи','Портал в подземные миры и тайные знания.','ворота черепаха подземный мир'],
  ['broken',18,90,[17],'Разбитый Мост','Место, где заканчиваются старые пути и начинаются новые.','путь']
 ].map(([id,x,y,photos,title,html,aliases])=>({id,x,y,photos,title,html,aliases}))
-const dreamCredit='Автор карты — Мэт Дегоя'
 const dreamLegend='Горы хранят мудрость, реки несут жизненную силу, храмы оберегают гармонию, а духи и бессмертные блуждают между мирами, даруя благословение тем, кто следует Пути.'
 for(const p of dreamPlaces)atlasSearch.add({...p,id:'dream-'+p.id,kind:'Мир Снов',href:'#dream/'+p.id})
 for(const p of atlasPeople)atlasSearch.add({...p,aliases:p.aliases+' '+p.byname,kind:'Персона',href:'#people/'+p.id})
-atlasSearch.add({title:'Мир Снов',html:dreamLegend+'<p>'+dreamCredit+'</p>',id:'dream',kind:'Карта',href:'#dream'})
+atlasSearch.add({title:'Мир Снов',html:dreamLegend,id:'dream',kind:'Карта',href:'#dream'})
