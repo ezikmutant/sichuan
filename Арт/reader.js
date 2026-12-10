@@ -348,13 +348,14 @@ function go(hash,viaArrow=false,mapPixels){
 }
 function applyHash(viaArrow=false,mapPixels){
  const raw=location.hash.replace(/^#/,''),parts=raw.split('/'),kind=parts[0],id=parts[1]
- if(kind==='place'){const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i,viaArrow,mapPixels):notFound('place')}
+ if(kind==='place'){wantedLayout=parts[2]==='panorama'?'moon':null;const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i,viaArrow,mapPixels):notFound('place')}
  else if(kind==='read'){const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i):notFound('place')}
  else if(kind==='chapter')chapter(id||'')
  else if(kind==='list')showList()
  else overview(true)
 }
 window.onhashchange=()=>applyHash()
+if(vision&&vision.onChange)vision.onChange(mode=>{if(current<0)return;const id=places[current][0],h='#place/'+id+(mode==='moon'?'/panorama':'');if(location.hash!==h)try{history.replaceState(null,'',h)}catch{}})
 
 // Настроение места: заливка цвета, туман, облака. Переход 700 мс, без резких смен.
 let moodState={r:0,g:0,b:0,a:0},moodRAF=0
@@ -380,7 +381,7 @@ function setClouds(a,speed){
  else{cancelAnimationFrame(cloudRAF);cloudRAF=0;paintClouds()}
 }
 function applyMood(id){
- vision.start(id)
+ vision.start(id,wantedLayout);wantedLayout=null
  document.body.dataset.place=id||''
  if(world3D)world3D.grade(id)
  if(id==='tears'){

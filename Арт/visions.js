@@ -19,7 +19,7 @@ const vision=(()=>{
  }
  const has=id=>Object.hasOwn(scenes,id)
  const width=()=>Math.min(510,Math.max(360,innerWidth*.32))
- let dispose,layout="scroll"
+ let dispose,layout="scroll",onLayout=null,setLayout=null
  // Два края одной заливки. Влага опережает пигмент, волокна бумаги неподвижны.
  function inkSwitch(group){
   const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d')
@@ -68,7 +68,8 @@ const vision=(()=>{
   }
  }
  function stop(){dispose?.();dispose=null}
- function start(id){
+ function start(id,mode){
+  if(mode==='scroll'||mode==='moon')layout=mode
   const previous=layout==='moon'&&document.querySelector('.painted-scroll canvas.scene-ready')
   stop()
   if(!has(id))return
@@ -89,8 +90,10 @@ const vision=(()=>{
   controls.innerHTML='<div role="group" aria-label="Режим просмотра"><button data-layout="scroll">Карта</button><button data-layout="moon">Панорама</button></div>'
   document.body.append(controls)
   const tint=inkSwitch(controls.firstChild)
+  setLayout=change
   function change(mode){
    layout=mode;document.body.dataset.layout=mode
+  if(onLayout)onLayout(mode)
    for(const b of controls.querySelectorAll('[data-layout]'))b.setAttribute('aria-pressed',String(b.dataset.layout===mode))
    mapTabbable(true)
    cancelEvent?.()
@@ -199,7 +202,7 @@ const vision=(()=>{
   if(id==='leshan')boats.src='Арт/слои/leshan.webp'
   Promise.all([art.decode(),id==='leshan'?boats.decode():null,id==='zigong'?Promise.all([wheel.decode(),stand.decode()]):null]).then(()=>{if(alive){paint=paintLayers(id,art,boats,wheel,stand);ready=true;fit();resume()}}).catch(()=>{if(alive){console.error('Не загружена панорама',file);change('scroll');focusPlace()}})
  }
- return {start,stop,has,width}
+ return {start,stop,has,width,layout:()=>layout,setLayout:m=>setLayout&&setLayout(m),onChange:f=>{onLayout=f}}
 })()
 
 // Координаты события совпадают с экранной проекцией знака, включая поворот карты.
