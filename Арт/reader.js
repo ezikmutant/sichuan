@@ -220,7 +220,8 @@ compass.onpointerdown=e=>{
  const b=compass.getBoundingClientRect()
  const cx=b.left+b.width/2,cy=b.top+b.height/2
  dial={id:e.pointerId,cx,cy,x:e.clientX-cx,y:e.clientY-cy,turned:false}
- dial.center=Math.hypot(dial.x,dial.y)<=28
+ const hub=compass.querySelector('.hub')
+ dial.center=Math.hypot(dial.x,dial.y)<=b.width*hub.r.baseVal.value/hub.ownerSVGElement.viewBox.baseVal.width
  compass.toggleAttribute('data-tilting',dial.center)
  stopFlight()
  compass.setPointerCapture(e.pointerId)

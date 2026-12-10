@@ -300,3 +300,40 @@ html.flat body nav #compass{display:none}
 @media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px),(pointer:coarse) and (hover:none){
  body nav #compass{display:none}
 }
+
+/* Навигация внизу статьи */
+body aside footer :is(#catalog,#about)::before{content:none}
+body aside footer :is(#catalog,#about),
+body aside footer :is(#catalog,#about):is(:hover,:active,:focus-visible){
+ background:none;color:var(--action);text-decoration:underline 1px;text-underline-offset:3px;
+ text-decoration-color:color-mix(in srgb,currentColor 46%,transparent);transition:text-decoration-color .18s}
+body aside footer :is(#catalog,#about):is(:hover,:active,:focus-visible){text-decoration-color:currentColor}
+body aside footer #catalog{padding-inline-start:0}
+body aside footer #catalog small{opacity:.78}
+
+/* Там, где доступен компас, он отвечает за оба ракурса. */
+@media (width > 900px) and (aspect-ratio > 1/1) and ((height > 540px) or (width > 1000px)) and (not ((pointer:coarse) and (hover:none))){
+ html:not(.flat) body nav .seg,body nav::before{display:none}
+ body nav #compass{width:64px;height:64px;bottom:calc(100% + 10px);right:-10px;
+  background:radial-gradient(closest-side,var(--map-base) 15%,transparent 100%);box-shadow:none}
+ #compass circle[stroke-dasharray]{display:none}
+ #compass .hub{opacity:.18}
+ body nav :is(#theme,.map-key,#compass){
+  opacity:.78;transition:opacity .2s;filter:drop-shadow(0 0 1px var(--map-base)) drop-shadow(0 0 3px var(--map-base))}
+ body nav :is(#theme,.map-key,#compass):is(:hover,:focus-visible,:active){opacity:1}
+ body nav :is(#theme,.map-key)::after{width:20px;height:20px}
+ body nav :is(#theme,.map-key):is(:hover,:focus-visible)::after{background:var(--action)}
+ html.flat body nav::before{display:block}
+}
+/* Подсказка следует за зоной захвата. */
+body nav #compass:is(:hover,:focus-visible,:active){filter:none;background:radial-gradient(closest-side,var(--map-base) 65%,transparent)}
+#compass .hub,#compass svg>path:first-child{transition:stroke .18s,opacity .18s}
+#compass:hover:not(:has(.hub:hover)) svg>path:first-child{stroke:var(--action);opacity:1}
+#compass #compassHint{
+ bottom:50%;transform:translateY(50%);right:calc(100% + 13px);padding:6px 12px;
+ background:none;isolation:isolate;font:14px/1.45 var(--serif);text-align:left}
+#compassHint::before{content:"";position:absolute;inset:-4px -9px;z-index:-1;background:var(--map-base);
+ mask:var(--stroke-bar) center/100% 100% no-repeat}
+#compassHint small{display:block;font:12px/1.5 var(--serif);opacity:.82}
+#compassHint .tilt-tip,#compass:has(.hub:hover) .turn-tip{display:none}
+#compass:has(.hub:hover) .tilt-tip{display:inline}

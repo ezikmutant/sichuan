@@ -257,7 +257,7 @@ function mapInk(g,id,t){
  g.save();g.translate(450,300);g.lineCap='round'
  story(g,id,t,true)
  // Неровный силуэт тонкой гряды тумана, концы сходят на нет.
- for(let i=0;i<(steam?7:wind?4:3);i++){
+ if(steam||wind)for(let i=0;i<(steam?7:4);i++){
   const u=(t*.15+i*.373)%1
   const x=(i%2?1:-1)*(65+21*Math.sin(i*12))+(u-.5)*(wind?430:115)
   const y=steam?54-175*u:Math.sin(i*9+1)*72+9*Math.sin(t+i)
