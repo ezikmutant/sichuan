@@ -17,7 +17,6 @@ const base=p=>project(...coord(p)).map((a,j)=>a*size()+origin()[j])
 const points=places.map((p,i)=>{
  let b=document.createElement('button');b.className='spot';b.innerHTML='<i class="leader"></i><i class="pin">'+placeSign(p[0])+'</i><span>'+p[1]+'</span>';b.dataset.id=p[0];b.title=p[1];b.setAttribute('aria-label',p[1]);b.onclick=()=>go('place/'+p[0],false,document.body.dataset.layout==='moon'?null:size()*scale);marks.append(b);return b
 })
-$('total').textContent=places.length
 function draw(animate=false){
  let W=w(),H=h(),D=size(),[ox,oy]=origin()
  const pad=world3D ? D*.29 : 0
@@ -117,7 +116,7 @@ function setTilt(t){
 $('flat').onclick=()=>setTilt(0)
 $('vol').onclick=()=>setTilt(53)
 function zoom(f,a=w()/2,b=h()/2,animate=true){stopFlight();let z=clamp(scale*f,1,8);if(animate)return fly([z,a-(a-x)*z/scale,b-(b-y)*z/scale,tilt],340);x=a-(a-x)*z/scale;y=b-(b-y)*z/scale;scale=z;draw(animate)}
-function intro(){setSide(340);panel.innerHTML='<div class="han">四川</div><h1>Сычуань</h1><button type="button" class="filmPreview" aria-label="Смотреть вступительный фильм"><span>Смотреть фильм</span></button><p>Проклятая земля. Здесь мёртвые возвращаются к своим семьям. Чем крепче живые держатся за них, тем шире трещины в печати Девятого русла.</p>';typo(panel)}
+function intro(){setSide(340);panel.innerHTML='<h1>Сычуань</h1><button type="button" class="filmPreview" aria-label="Смотреть вступительный фильм"><span>Смотреть фильм</span></button><p>'+atlasIntro+'</p>';typo(panel)}
 function overview(restore=false){if(chosenTilt===null)azimuth=restore&&saved?saved[4]:0;setView('');current=-1;let target=restore&&saved?saved.slice(0,4):[1,0,0,38];target[3]=chosenTilt??target[3];saved=null;intro();fly(target,560);announce('Карта провинции');applyMood(null);if(refocusEl&&refocusEl.isConnected){refocusEl.focus({preventScroll:true});refocusEl=null}}
 function focusPlace(resetFrame=false,viaArrow=false,mapPixels){
  // Целевой наклон сохраняется и при клике до завершения перелёта.
@@ -187,8 +186,8 @@ function openPlace(i,viaArrow=false,mapPixels){
  typo(panel);panel.scrollTop=0;focusPlace(false,viaArrow,mapPixels);focusHeading();announce('Открыто: '+name)
 }
 function leavePlace(){refocusEl=document.activeElement&&document.activeElement.closest('.spot,.object');go(backTo==='list'?'list':'')}
-function indexHeader(title){
- return `<button class="back" onclick="go('')">← Назад</button><h2>${title}</h2>`
+function indexHeader(title,target=''){
+ return `<button class="back" onclick="go('${target}')">← Назад</button><h2>${title}</h2>`
 }
 function showList(){
  setView('list');current=-1;setSide(360);applyMood(null)
@@ -199,10 +198,11 @@ function notFound(kind){
  vision.stop()
  current=-1;setView('')
  const isChapter=kind==='chapter'
- panel.innerHTML='<div class="han">?</div><h2>'+(isChapter?'Раздел не найден':'Место не найдено')+'</h2><p>В адресе опечатка или ссылка устарела. '+(isChapter?'Все разделы собраны в оглавлении.':'Все места есть в каталоге.')+'</p><button class="readfull" onclick="go(\''+(isChapter?'chapter':'list')+'\')">'+(isChapter?'К оглавлению':'Все места')+'</button>'
+ panel.innerHTML='<div class="han">?</div><h2>'+(isChapter?'Раздел не найден':'Место не найдено')+'</h2><p>В адресе опечатка или ссылка устарела. '+(isChapter?'Все разделы собраны в оглавлении.':'Все места есть в каталоге.')+'</p><button class="readfull" onclick="go(\''+(isChapter?'chapter':'list')+'\')">'+(isChapter?'К оглавлению':'Места')+'</button>'
  typo(panel);panel.scrollTop=0;focusHeading();announce(isChapter?'Раздел не найден':'Место не найдено')
 }
 $('catalog').onclick=()=>go('list')
+mountSearch()
 $('about').onclick=()=>go('chapter')
 view.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0025),e.clientX-view.offsetLeft,e.clientY-view.offsetTop,false)}
 // Угол на экране растёт по часовой стрелке. Разрыв ±180° не меняет направление жеста.
@@ -317,9 +317,9 @@ panel.addEventListener('click',e=>{
  photo.showModal()
 })
 photo.onclick=()=>photo.close()
-window.addEventListener('hashchange',()=>{if(photo.open)photo.close()})
+window.addEventListener('hashchange',()=>{if(photo.open)photo.close();if($('atlasFinder').open)$('atlasFinder').close()})
 window.onkeydown=e=>{
- if(photo.open||document.querySelector('#inkFilm[open]'))return
+ if($('atlasFinder').open||photo.open||document.querySelector('#inkFilm[open]'))return
  if(e.key==='Escape'){if(document.body.classList.contains('detail'))leavePlace();else if(document.body.className.replace('night','').trim())go('');return}
  if(current>=0&&document.body.classList.contains('detail')&&['ArrowRight','ArrowLeft'].includes(e.key)){const d=e.key==='ArrowRight'?1:-1;go('place/'+places[(current+d+places.length)%places.length][0],true)}
 }
@@ -329,7 +329,7 @@ function sourceLink(){
  return '<a class="source" href="https://unity-wod-serial.ru/index.php/Сычуань" target="_blank" rel="noopener">Сычуань в Юнити ↗</a>'
 }
 function chapter(id=''){
- const ids=['province','river','history','travel','invite','rules','anomalies','gifts']
+ const ids=atlasChapters
  if(id&&!ids.includes(id))return notFound('chapter')
  current=-1;setView('reading');setSide(360);applyMood(null)
  panel.innerHTML=indexHeader('О провинции')+

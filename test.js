@@ -7,10 +7,16 @@ let count=()=>points.filter(b=>b.lastChild.style.visibility==='visible').length
 let ok=[],fail=[],info=innerWidth+'×'+innerHeight
 let assert=(x,msg)=>{(x?ok:fail).push(msg)}
 let txt=e=>(e.textContent||'').replace(/\u00A0/g,' ').trim()
+function checkHeader(){
+ const label=getComputedStyle($('openSearch').querySelector('span')),home=getComputedStyle($('atlasHome'))
+ return label.fontSize==='14px'&&['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','textTransform'].every(k=>label[k]===home[k])
+}
+assert(checkHeader(),'шрифты названия и поиска на главной совпадают')
 let orig=scale
 
 points[0].click();await wait(1500)
 assert(current===0,'старт открывает Чэнду')
+assert(checkHeader(),'шрифты названия и поиска в статье совпадают')
 assert(location.hash==='#place/chengdu','у места есть адрес')
 assert(panel.querySelector('h2').textContent==='Чэнду','карточка Чэнду')
 assert(!/провинция на юге/.test(panel.textContent),'в карточке Чэнду нет текста о провинции')
@@ -25,7 +31,18 @@ assert(location.hash==='','карта без адреса')
 document.getElementById('catalog').click();await wait(400)
 assert(document.body.classList.contains('list'),'каталог открылся')
 assert(panel.querySelectorAll('.entry').length===places.length,'в каталоге все места')
-
+const beforeSearch=location.hash
+$('openSearch').click()
+const searchInput=$('atlasQuery'),finder=$('atlasFinder')
+assert(finder.open&&location.hash===beforeSearch,'поиск поверх каталога')
+searchInput.value='кровь'
+searchInput.dispatchEvent(new Event('input'))
+assert(finder.querySelector('a')?.hash==='#place/zigong'&&finder.textContent.includes('кровавая вода'),'поиск по смыслу и цитата')
+assert(!!marks.querySelector('.found[data-id="zigong"]'),'подсветка результата')
+assert(!!finder.querySelector('a[href="#chapter/river"]'),'совпадение в разделе о провинции')
+$('atlasClear').click()
+$('finderClose').click()
+assert(!finder.open&&!marks.querySelector('.found')&&panel.querySelectorAll('.entry').length===places.length,'возврат в каталог')
 document.querySelectorAll('#panel .entry')[3].click();await wait(1500)
 assert(!panel.querySelector('.back'),'в карточке нет дублирующей кнопки возврата')
 document.getElementById('catalog').click();await wait(1200)
