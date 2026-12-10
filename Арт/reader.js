@@ -15,7 +15,7 @@ const origin=()=>[(w()-size())/2+size()*.034,(h()-size())/2+.011*size()]
 const coord=p=>[(128+p[3]*256/360-197)/9,(128*(1-Math.asinh(Math.tan(p[4]*Math.PI/180))/Math.PI)-101)/9]
 const base=p=>project(...coord(p)).map((a,j)=>a*size()+origin()[j])
 const points=places.map((p,i)=>{
- let b=document.createElement('button');b.className='spot';b.innerHTML='<i class="leader"></i><i class="pin">'+placeSign(p[0])+'</i><span>'+p[1]+'</span>';b.dataset.id=p[0];b.title=p[1];b.setAttribute('aria-label',p[1]);b.onclick=()=>go('place/'+p[0]);marks.append(b);return b
+ let b=document.createElement('button');b.className='spot';b.innerHTML='<i class="leader"></i><i class="pin">'+placeSign(p[0])+'</i><span>'+p[1]+'</span>';b.dataset.id=p[0];b.title=p[1];b.setAttribute('aria-label',p[1]);b.onclick=()=>go('place/'+p[0],false,document.body.dataset.layout==='moon'?null:size()*scale);marks.append(b);return b
 })
 $('total').textContent=places.length
 function draw(animate=false){
@@ -103,7 +103,7 @@ function fly(target,ms=820){
 function orbitTo(angle,r,defer=false){
  stopFlight()
  const anchor=current>=0?places[current]:null,prev=anchor&&base(anchor)
- chosenTilt=tilt=angle;azimuth=r
+ chosenTilt=tilt=angle;azimuth=r%360
  if(anchor){const next=base(anchor);x+=(prev[0]-next[0])*scale;y+=(prev[1]-next[1])*scale}
  if(defer)queueDraw();else draw()
 }
@@ -117,16 +117,16 @@ function setTilt(t){
 $('flat').onclick=()=>setTilt(0)
 $('vol').onclick=()=>setTilt(53)
 function zoom(f,a=w()/2,b=h()/2,animate=true){stopFlight();let z=clamp(scale*f,1,8);if(animate)return fly([z,a-(a-x)*z/scale,b-(b-y)*z/scale,tilt],340);x=a-(a-x)*z/scale;y=b-(b-y)*z/scale;scale=z;draw(animate)}
-function intro(){setSide(340);panel.innerHTML='<div class="han">四川</div><h1>Сычуань</h1><button type="button" class="filmPreview" aria-label="Смотреть вступительный фильм"><span>Смотреть фильм</span></button><p>Здесь мёртвые возвращаются к своим семьям. Чем крепче живые держатся за них, тем шире трещины в печати Девятого русла.</p>';typo(panel)}
+function intro(){setSide(340);panel.innerHTML='<div class="han">四川</div><h1>Сычуань</h1><button type="button" class="filmPreview" aria-label="Смотреть вступительный фильм"><span>Смотреть фильм</span></button><p>Проклятая земля. Здесь мёртвые возвращаются к своим семьям. Чем крепче живые держатся за них, тем шире трещины в печати Девятого русла.</p>';typo(panel)}
 function overview(restore=false){if(chosenTilt===null)azimuth=restore&&saved?saved[4]:0;setView('');current=-1;let target=restore&&saved?saved.slice(0,4):[1,0,0,38];target[3]=chosenTilt??target[3];saved=null;intro();fly(target,560);announce('Карта провинции');applyMood(null);if(refocusEl&&refocusEl.isConnected){refocusEl.focus({preventScroll:true});refocusEl=null}}
-function focusPlace(resetFrame=false,viaArrow=false){
+function focusPlace(resetFrame=false,viaArrow=false,mapPixels){
  // Целевой наклон сохраняется и при клике до завершения перелёта.
  const angle=chosenTilt??tilt
  if(resetFrame){stopFlight();tilt=angle}
  const [a,b]=project(...coord(places[current]),angle).map((v,j)=>v*size()+origin()[j])
  const layout=document.body.dataset.layout
- // Один и тот же масштаб на каждом шаге, включая быстрые повторные нажатия.
- const z=layout==='moon'?2.1:layout==='scroll'?(viaArrow?3.1:2.45):w()<600?4:3.1
+ // При клике сохраняем размер рельефа в пикселях даже при изменении ширины панели.
+ const z=layout==='moon'?2.1:mapPixels>0?clamp(mapPixels/size(),1,8):layout==='scroll'?(viaArrow?3.1:2.45):w()<600?4:3.1
  const target=[z,w()*.52-a*z,h()*.48-b*z,angle]
  if(resetFrame){[scale,x,y,tilt]=target;draw()}
  else fly(target)
@@ -169,7 +169,7 @@ function linkify(html,self){
  })(box)
  return box.innerHTML
 }
-function openPlace(i,viaArrow=false){
+function openPlace(i,viaArrow=false,mapPixels){
  const fromList=document.body.classList.contains('list')
  if(!document.body.classList.contains('detail'))backTo=fromList?'list':'map'
  if(!saved)saved=[scale,x,y,tilt,azimuth]
@@ -184,7 +184,7 @@ function openPlace(i,viaArrow=false){
   button.onclick=()=>go('place/'+target,true);footer.append(button)
  }
  setSide(vision.has(id)?vision.width():widthFor(bio?bio[1]:description));applyMood(id)
- typo(panel);panel.scrollTop=0;focusPlace(false,viaArrow);focusHeading();announce('Открыто: '+name)
+ typo(panel);panel.scrollTop=0;focusPlace(false,viaArrow,mapPixels);focusHeading();announce('Открыто: '+name)
 }
 function leavePlace(){refocusEl=document.activeElement&&document.activeElement.closest('.spot,.object');go(backTo==='list'?'list':'')}
 function indexHeader(title){
@@ -239,7 +239,7 @@ compass.onpointermove=e=>{
  }
  const delta=Math.hypot(u,v)>12&&Math.hypot(dial.x,dial.y)>12?turnDelta(dial.x,dial.y,u,v):0
  dial.x=u;dial.y=v
- if(delta)orbitTo(tilt,clamp(azimuth+delta,-85,85),true)
+ if(delta)orbitTo(tilt,azimuth+delta,true)
 }
 function releaseDial(){
  dial=null
@@ -259,7 +259,7 @@ compass.onkeydown=e=>{
   orbitTo(clamp(tilt+(e.key==='ArrowUp'?5:-5),0,68),azimuth)
   return
  }
- orbitTo(tilt,e.key==='Home'?0:clamp(azimuth+(e.key==='ArrowRight'?10:-10),-85,85))
+ orbitTo(tilt,e.key==='Home'?0:azimuth+(e.key==='ArrowRight'?10:-10))
 }
 let twist=0,turning=false
 function pinchMap(prev,now,other){
@@ -277,7 +277,7 @@ function pinchMap(prev,now,other){
    turning=Math.abs(twist)>6
    delta=turning?twist-Math.sign(twist)*6:0
   }
-  if(delta)orbitTo(tilt,clamp(azimuth+delta,-85,85),true)
+  if(delta)orbitTo(tilt,azimuth+delta,true)
  }
  queueDraw()
 }
@@ -295,7 +295,7 @@ view.onpointermove=e=>{let prev=fingers.get(e.pointerId);if(!prev)return
  if(downAt&&!downAt.moved&&(fingers.size>1||Math.hypot(now[0]-downAt.x,now[1]-downAt.y)>6))downAt.moved=true
  if(fingers.size===2)pinchMap(prev,now,[...fingers.values()].find(p=>p!==now))
  else if(fingers.size>2)return
- else if(orbiting){orbitTo(clamp(tilt+(prev[1]-now[1])*.26,0,68),world3D?clamp(azimuth+(now[0]-prev[0])*.22,-85,85):0,true)}
+ else if(orbiting){orbitTo(clamp(tilt+(prev[1]-now[1])*.26,0,68),world3D?azimuth+(now[0]-prev[0])*.22:0,true)}
  else{x+=now[0]-prev[0];y+=now[1]-prev[1];queueDraw()}}
 view.onpointerup=e=>{fingers.delete(e.pointerId);twist=0;turning=false;if(downAt&&!downAt.moved&&downAt.spot)downAt.spot.click();downAt=null}
 view.onlostpointercapture=e=>{if(fingers.has(e.pointerId))view.onpointercancel(e)}
@@ -341,14 +341,14 @@ function chapter(id=''){
  const target=panel.querySelector('details[open]')
  if(target)panel.scrollTop=target.getBoundingClientRect().top-panel.getBoundingClientRect().top-panel.querySelector('.back').offsetHeight
 }
-function go(hash,viaArrow=false){
+function go(hash,viaArrow=false,mapPixels){
  const cur=location.hash.replace(/^#/,'')
  if(cur!==hash)history.pushState(null,'','#'+hash)
- applyHash(viaArrow)
+ applyHash(viaArrow,mapPixels)
 }
-function applyHash(viaArrow=false){
+function applyHash(viaArrow=false,mapPixels){
  const raw=location.hash.replace(/^#/,''),parts=raw.split('/'),kind=parts[0],id=parts[1]
- if(kind==='place'){const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i,viaArrow):notFound('place')}
+ if(kind==='place'){const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i,viaArrow,mapPixels):notFound('place')}
  else if(kind==='read'){const i=places.findIndex(p=>p[0]===id);i>=0?openPlace(i):notFound('place')}
  else if(kind==='chapter')chapter(id||'')
  else if(kind==='list')showList()

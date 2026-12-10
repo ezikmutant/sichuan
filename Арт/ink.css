@@ -23,8 +23,9 @@ body.night .spot.active span{color:#fff3dc;background:#701323}
 @keyframes echo{from{transform:scale(.7);opacity:.85}75%,to{transform:scale(1.7);opacity:0}}
 @media(prefers-reduced-motion:reduce){.spot.active .pin::after{display:none}}
 @media(max-width:800px),(max-aspect-ratio:1/1){#spirits{left:0;height:32%;background-size:120% auto}}
-#credit{padding:2px 5px;background:var(--paper);border-radius:2px}
-.night #credit{color:#c4b8a7}
+#credit{padding:2px 0;background:transparent;color:#594f42;--halo:#fbfaf2;
+ text-shadow:0 1px 1px var(--halo),0 -1px 1px var(--halo),1px 0 1px var(--halo),-1px 0 1px var(--halo),0 0 3px var(--halo)}
+body.night #credit{color:#e1dfd5;--halo:#20313c}
 .vista{display:none}
 #spirits{filter:grayscale(1) sepia(.24) hue-rotate(125deg) saturate(.72)}
 
@@ -210,7 +211,6 @@ html.flat body[data-layout=moon] #mood{opacity:1}
  body nav .plus{border-radius:4px 4px 0 0}
  body nav .minus{top:calc(var(--keys) + 44px);border-radius:0 0 4px 4px;border-top:1px solid #977b6240}
  body nav .reset{top:calc(var(--keys) + 96px)}
- body nav .map-key:active{box-shadow:inset 0 0 0 22px #94624226}
  body[data-layout=scroll] .vision-tools{right:128px;left:auto;top:8px;transform:none}
 }
 @media(max-width:599px),(max-aspect-ratio:1/1){
@@ -323,6 +323,12 @@ body aside footer #catalog small{opacity:.78}
  body nav :is(#theme,.map-key,#compass):is(:hover,:focus-visible,:active){opacity:1}
  body nav :is(#theme,.map-key)::after{width:20px;height:20px}
  body nav :is(#theme,.map-key):is(:hover,:focus-visible)::after{background:var(--action)}
+ /* Светлая кромка повторяет силуэт иконок на тёмных участках туши. */
+ body:not(.night) nav :is(#theme,.map-key){
+  opacity:1;--edge:#fffdf4;
+  filter:drop-shadow(1px 0 0 var(--edge)) drop-shadow(-1px 0 0 var(--edge))
+         drop-shadow(0 1px 0 var(--edge)) drop-shadow(0 -1px 0 var(--edge))
+         drop-shadow(0 0 2px var(--edge))}
  html.flat body nav::before{display:block}
 }
 /* Подсказка следует за зоной захвата. */

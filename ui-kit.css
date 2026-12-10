@@ -157,8 +157,9 @@ footer button{padding:10px 12px}
 #panel:focus{outline:none}
 #panel h1:focus,#panel h2:focus{outline:none}
 .readfull:active{background:#490b18}
-nav button:active{background:#00000012}
-body.night nav button:active{background:#ffffff14}
+nav button{-webkit-tap-highlight-color:transparent}
+body nav :is(#theme,.map-key):active::after{background-color:var(--action)}
+
 @media(pointer:coarse){.spot span{font-size:11px;padding:3px 4px}.spot:first-child span{font-size:14px}}
 
 /* Панель: ширина по контенту, тянется мышью */
