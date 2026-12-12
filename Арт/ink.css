@@ -364,7 +364,7 @@ body:not([data-dream]):not([data-layout=moon]) #land .mist{animation:none}
 #marks .spot:is(:hover,:focus-visible,.objectHover) .pin svg{scale:1.28;filter:drop-shadow(0 0 2px var(--silk))}
 body #marks .spot:is(:hover,:focus-visible,.objectHover) .pin{--pigment:#741c2a;--silk:#fff2d6}
 body.night #marks .spot:is(:hover,:focus-visible,.objectHover) .pin{--pigment:#ffd8ce;--silk:#4a2631}
-body #marks .spot:is(:hover,:focus-visible,.objectHover) span{background:#721b2a;color:#fff4db;text-shadow:none;-webkit-text-stroke:0;border-radius:2px;visibility:visible!important;transform:translateY(-2px)}
+body #marks .spot:is(:hover,:focus-visible,.objectHover) span{background:#721b2a;color:#fff4db;text-shadow:none;-webkit-text-stroke:0;border-radius:2px;visibility:visible!important;transform:none}
 
 #marks .anchor-stem{position:absolute;left:0;top:0;height:1px;transform-origin:0 50%;background:#75342699;pointer-events:none}
 body.night #marks .anchor-stem{background:#e8c69cb3}

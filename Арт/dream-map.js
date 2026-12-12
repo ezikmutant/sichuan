@@ -34,15 +34,24 @@ function dreamMap(root){
   heart:[49,71],veins:[68,58],tiger:[92,56],elder:[85,71],
   lanterns:[21,81],market:[41,88],sighs:[63,90],turtle:[88,90],broken:[16,96]
  }
- const labelSize=new Map()
+ const labelSize=new Map(),labelPlan=new Map()
+ let planWidth=0
  function measure(){
-  for(const b of pins)labelSize.set(b.firstChild,[b.firstChild.offsetWidth,b.firstChild.offsetHeight])
+  for(const b of pins){
+   const el=b.firstChild,w=el.offsetWidth,h=el.offsetHeight
+   if(!w||!h)continue
+   const old=labelSize.get(el)
+   if(!old||old[0]!==w||old[1]!==h)labelPlan.clear()
+   labelSize.set(el,[w,h])
+  }
  }
  document.fonts.ready.then(()=>{measure();layout()})
  function layout(focus){
   const w=root.clientWidth,h=root.clientHeight
   if(!w||!h)return
   if(!labelSize.get(pins[0].firstChild)?.[0])measure()
+  if(labelSize.size!==pins.length)return
+  if(w!==planWidth){labelPlan.clear();planWidth=w}
   const pad=56
   W=Math.min(w*1.04,Math.max(100,h-pad-44)*(1.25+angle*.13))*z;H=.8*W
   const projected=p=>Y(p.x,p.y)
@@ -77,9 +86,18 @@ function dreamMap(root){
   for(const {b,p,x,y,rx,ry,side,outside,label} of items){
    b.style.left=(x-L)+'px';b.style.top=(y-T)+'px'
    b.style.width=2*rx+'px';b.style.height=2*ry+'px'
-   b.classList.toggle('outside',outside)
+   b.classList.toggle('outside',x < -180||x>w+180||y < -140||y>h+140)
    b.setAttribute('aria-pressed',String(active===p))
    const [lw,lh]=labelSize.get(label)
+   // Выноска хранится в пикселях относительно центра рисунка, вне
+   // зависимости от положения листа и выбранного места.
+   const fixed=labelPlan.get(p.id)
+   if(fixed){
+    label.style.left=rx+fixed.x+'px'
+    label.style.top=ry+fixed.y+'px'
+    b.classList.toggle('quiet',fixed.quiet&&active!==p&&z<1.6)
+    continue
+   }
    let best=null,penalty=Infinity
    const [ax,ay]=anchors[p.id]
    const overview=W>=460&&W<=1150&&z<=1.1
@@ -138,8 +156,10 @@ function dreamMap(root){
    const quiet=outside||!best||(w<700||H<440)&&penalty>=235&&active!==p
    b.classList.toggle('quiet',quiet)
    if(!quiet)occupied.push(best.rect)
-   label.style.left=rx+(best?best.u-x:0)+'px'
-   label.style.top=ry+(best?best.v-y:0)+'px'
+   const shiftX=best?best.u-x:0,shiftY=best?best.v-y:ry+lh/2
+   if(lw&&lh)labelPlan.set(p.id,{x:shiftX,y:shiftY,quiet})
+   label.style.left=rx+shiftX+'px'
+   label.style.top=ry+shiftY+'px'
   }
   paint?.(0,true)
  }

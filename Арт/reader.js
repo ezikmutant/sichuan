@@ -40,6 +40,10 @@ const base=p=>project(...coord(p)).map((a,j)=>a*size()+origin()[j])
 const points=places.map((p,i)=>{
  let b=document.createElement('button');b.className='spot';b.innerHTML='<i class="leader"></i><i class="anchor-stem"></i><i class="pin">'+placeSign(p[0])+'</i><span>'+p[1]+'</span>';b.dataset.id=p[0];b.title=p[1];b.setAttribute('aria-label',p[1]);b.onclick=()=>go('place/'+p[0],false,document.body.dataset.layout==='moon'?null:size()*scale);marks.append(b);return b
 })
+// При переносе и повороте камеры подпись едет со знаком. Сторону выбираем
+// один раз для данной ширины. Прокрутка шторки не сбрасывает раскладку.
+const labelPlan=new Map()
+let planWidth=0,overviewPlanned=false
 function draw(animate=false){
  let W=w(),H=h(),D=size(),[ox,oy]=origin()
  const pad=world3D ? D*.29 : 0
@@ -52,6 +56,9 @@ function draw(animate=false){
  const anchors=places.map(p=>{if(world3D)return world3D.screen(...markerAnchor(p,scale));let [a,b]=base(p);return [a*scale+x,b*scale+y]})
  const mini=document.body.dataset.layout==="moon"
  const diameter=mini?clamp(W*.078,16,24):clamp(W/29,28,39)+clamp((scale-1)*4,0,9)
+ // Ширина панели меняется при выборе места. Это не поворот экрана.
+ if(!mini&&planWidth!==innerWidth){labelPlan.clear();planWidth=innerWidth;overviewPlanned=false}
+ if(!mini&&!overviewPlanned&&scale===1&&current<0&&W&&H){labelPlan.clear();overviewPlanned=true}
  const dragonBox=world3D&&!mini&&world3D.clearance('jiuzhaigou')
  const pos=anchors.map(([a,b])=>[a,b])
  let radii=pos.map((_,i)=>{
@@ -61,7 +68,7 @@ function draw(animate=false){
   if(dragonBox&&id==='jiuzhaigou'){
    const [px,py]=pos[i],pad=r*1.35+4
    if(px>dragonBox[0]-pad&&px<dragonBox[2]+pad&&py>dragonBox[1]-pad&&py<dragonBox[3]+pad){
-    pos[i][1]=dragonBox[3]+pad<H-r?dragonBox[3]+pad:dragonBox[1]-pad
+    pos[i][1]=dragonBox[3]+pad
    }
   }
   return r
@@ -84,14 +91,14 @@ function draw(animate=false){
  if(dragonBox)occupied.push(dragonBox)
  const sheet=document.body.hasAttribute('data-sheet')
  // Компас и масштаб накладываются поверх карты, не сдвигая подписи.
- if(sheet&&!mini){
+ if(sheet&&!mini&&!labelPlan.size){
   const r=document.querySelector('.atlasModes').getBoundingClientRect()
   if(r.width&&r.height)occupied.push([r.left-4,r.top-4,r.right+4,r.bottom+4])
   occupied.push([0,H-26,W,H])
  }
- for(let {el} of [...neighbors,...sprites.filter(s=>!s.el.hidden)]){let r=el.getBoundingClientRect(),v=view.getBoundingClientRect();occupied.push([r.left-v.left,r.top-v.top,r.right-v.left,r.bottom-v.top])}
+ if(mini||!labelPlan.size)for(let {el} of [...neighbors,...sprites.filter(s=>!s.el.hidden)]){let r=el.getBoundingClientRect(),v=view.getBoundingClientRect();occupied.push([r.left-v.left,r.top-v.top,r.right-v.left,r.bottom-v.top])}
  // Сохраняем место вокруг головы и плеч, если для подписи есть другой вариант.
- const quiet=world3D&&!mini?world3D.hollows().map(([u,v,width])=>{
+ const quiet=world3D&&!mini&&!labelPlan.size?world3D.hollows().map(([u,v,width])=>{
   const [px,py]=world3D.screen(u,v),r=width*D*scale
   return [px-r*.34,py-r*.83,px+r*.34,py-r*.22]
  }):[]
@@ -100,16 +107,24 @@ function draw(animate=false){
  const directions={chengdu:[1,0],sanxingdui:[1,-1],qingcheng:[-1,-1],siguniang:[-1,-1],tagong:[-1,0],tears:[0,-1],kangding:[-1,0],gongga:[-1,1],hailuo:[0,1],emei:[0,1],leshan:[1,0],zigong:[1,1],yading:[1,0]}
  let order=points.map((_,i)=>i).sort((a,b)=>Number(places[b][0]==="qingcheng")-Number(places[a][0]==="qingcheng"));if(current>=0)order.unshift(...order.splice(current,1))
  for(const i of order){
-  let b=points[i],s=b.lastChild,[a,c]=pos[i];b.style.display=(a<0||a>W||c<0||c>H||a<(W>750?avoid:0))?'none':'block';if(b.style.display==='none')continue;b.classList.toggle('active',current===i);b.style.transform='translate('+a+'px,'+c+'px)'
+  const b=points[i],s=b.lastChild,[a,c]=pos[i]
+  // При пересечении края видимая часть названия уходит вместе с картой.
+  const margin=mini?0:300
+  b.style.display=(a < (W>750?avoid:0)-margin||a>W+margin||c < -margin||c>H+margin)?'none':'block'
+  if(b.style.display==='none')continue
+  b.classList.toggle('active',current===i)
+  b.style.transform='translate('+a+'px,'+c+'px)'
   if(mini)b.tabIndex=a>7&&a<W-7&&c>7&&c<H-7?0:-1
-  else if(document.body.dataset.layout)b.removeAttribute("tabindex")
+  else if(a<avoid||a>W||c<0||c>H)b.tabIndex=-1
+  else if(document.body.dataset.layout||!document.body.matches('.detail,.list,.reading'))b.removeAttribute("tabindex")
   // Когда соседние знаки раздвинуты, тонкий штрих доводит глаз до основания.
   const dx=anchors[i][0]-a,dy=anchors[i][1]-c
   const stem=b.querySelector('.anchor-stem')
   stem.style.width=(world3D&&!mini?Math.max(0,Math.hypot(dx,dy)-radii[i]):0)+'px'
   stem.style.transform='rotate('+Math.atan2(dy,dx)+'rad) translateX('+radii[i]+'px)'
   let l=s.offsetWidth,t=s.offsetHeight,at=null,backup=null
-  for(let d of mini?[radii[i]+2,radii[i]+7,radii[i]+13]:[Math.ceil(occupied[i][2]-a)+2,24,30,42,55,72,92,115,134]){
+  let fixed=!mini&&labelPlan.get(i)
+  if(!fixed)for(let d of mini?[radii[i]+2,radii[i]+7,radii[i]+13]:[Math.ceil(occupied[i][2]-a)+2,24,30,42,55,72,92,115,134]){
    for(let [m,n] of [directions[places[i][0]]||[1,0],[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,1],[-1,-1],[1,1]]){
     let u=m*d+(m-1)*l/2,v=n*d+(n-1)*t/2
     if(fits([a+u,c+v,a+u+l,c+v+t])){
@@ -122,10 +137,22 @@ function draw(animate=false){
    }if(at)break
   }
   at??=backup
-  s.style.visibility=at||i===current?'visible':'hidden'
+  if(!mini&&!fixed&&l&&t){
+   const [ex,ey]=at?at.slice(2):directions[places[i][0]]||[1,0]
+   fixed={m:Math.sign(ex),n:Math.sign(ey),extra:at?Math.max(0,Math.abs(ex)-radii[i]-2,Math.abs(ey)-radii[i]-2):0,quiet:!at}
+   labelPlan.set(i,fixed)
+  }
+  if(fixed){
+   const {m,n,extra}=fixed
+   // Длинная выноска плавно сокращается по мере приближения.
+   const gap=radii[i]+2+extra/scale
+   at=[m*gap+(m-1)*l/2,n*gap+(n-1)*t/2,m*gap,n*gap]
+  }
+  const muted=fixed&&fixed.quiet&&scale<1.6
+  s.style.visibility=(at&&!muted)||i===current?'visible':'hidden'
   let [u,v,ex,ey]=at||(mini?[clamp(-l/2,4-a,W-a-l-4),c>H/2?-t-radii[i]:radii[i],0,0]:[12,-t/2,12,0]);s.style.left=u+'px';s.style.top=v+'px'
-  let line=b.firstChild, gap=occupied[i][2]-a;line.style.marginLeft=gap+'px';line.style.transformOrigin=(-gap)+'px center';line.style.width=(at?Math.max(0,Math.hypot(ex,ey)-gap):0)+'px';line.style.transform='rotate('+Math.atan2(ey,ex)+'rad)'
-  if(at)occupied.push([a+u-1,c+v-1,a+u+l+1,c+v+t+1])
+  let line=b.firstChild, gap=occupied[i][2]-a;line.style.marginLeft=gap+'px';line.style.transformOrigin=(-gap)+'px center';line.style.width=(at&&!muted?Math.max(0,Math.hypot(ex,ey)-gap):0)+'px';line.style.transform='rotate('+Math.atan2(ey,ex)+'rad)'
+  if(at&&!muted)occupied.push([a+u-1,c+v-1,a+u+l+1,c+v+t+1])
  }
 }
 let flight=0,flightEnd=0,chosenTilt=null
