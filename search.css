@@ -35,13 +35,16 @@
 #marks.filtering .found span{color:var(--action);font-weight:bold}
 
 body {
- --reading-size:16px;--ui-size:14px;--title-size:34px;
+ --reading-size:16px;
+ --section-size:calc(var(--reading-size) + 4px);
+ --subhead-size:calc(var(--reading-size) + 2px);
+ --ui-size:14px;--title-size:34px;
  --ui-type:400 var(--ui-size)/1.5 var(--serif);
  --reading-type:400 var(--reading-size)/1.5 var(--serif)
 }
 body aside header{container-type:inline-size;display:flex;align-items:center;justify-content:space-between;gap:clamp(12px,2vw,32px);padding-right:12px;flex-shrink:0}
 body aside header :is(#atlasHome,#openSearch),body aside footer :is(#catalog,#about,#people),
-body #panel :is(.source,.back,.entry,.filmPreview span),body .vision-tools div button[data-layout],
+body #panel :is(.source,.back,a.entry,.filmPreview span),body .vision-tools div button[data-layout],
 body #atlasFinder :is(#searchTitle,#atlasResults button){
  font:var(--ui-type);text-transform:none;letter-spacing:normal
 }
@@ -62,9 +65,19 @@ body aside header #openSearch span{font:inherit;letter-spacing:inherit;text-tran
 body aside #panel :is(h1,h2),body #atlasFinder .finder-head h2{
  font:400 var(--title-size)/1.12 var(--serif);letter-spacing:-.025em
 }
-body aside #panel :is(article,p,li,h3,h4,.intext),
-body #atlasFinder :is(input,#atlasResults,#atlasResults a span,#atlasResults a div){
+body aside #panel :is(article,p,li,h4,.intext),
+body #atlasFinder :is(input,#atlasResults,#atlasResults a div){
  font:var(--reading-type);letter-spacing:normal
+}
+/* Название раздела выше подзаголовков внутри статьи. */
+body aside #panel .province-section summary.entry,
+body aside #panel article h3,
+body #atlasFinder #atlasResults a span{
+ font:400 var(--section-size)/1.3 var(--serif);letter-spacing:normal
+}
+body aside #panel > h3,
+body aside #panel .province-section article h3{
+ font:400 var(--subhead-size)/1.35 var(--serif);letter-spacing:normal
 }
 body aside #panel h2{margin:0 0 6px}
 body aside #panel>h3{margin:0 0 16px}
