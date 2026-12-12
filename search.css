@@ -46,7 +46,10 @@ body #atlasFinder :is(#searchTitle,#atlasResults button){
  font:var(--ui-type);text-transform:none;letter-spacing:normal
 }
 body aside header #atlasHome{flex:none;white-space:nowrap;height:44px;gap:10px}
-body aside header #atlasHome .seal{font:22px/1.2 'Songti SC',serif}
+body :is(#atlasHome,#atlasSeal) .seal{
+ display:block;font:17px/1.2 'Songti SC',serif;letter-spacing:0;
+ color:var(--action);--paper:var(--map-base);--red:currentColor
+}
 body aside header #openSearch{
  position:relative;display:flex;flex:1;align-items:center;justify-content:space-between;flex-direction:row-reverse;
  height:44px;min-width:0;max-width:245px;gap:6px;padding:0;color:var(--action);background:none;border:0
@@ -73,7 +76,6 @@ body aside footer #total{font:inherit}
  body aside header{padding-right:0;gap:14px}
 }
 @container(max-width:320px){
- body aside header #atlasHome .seal{font-size:17px}
  body aside header #atlasHome{gap:6px}
 }
 @container(max-width:230px){

@@ -1,4 +1,11 @@
 // Orthographic orbit. World X east, Y north, Z elevation. Geographic and DOM layers use the same camera.
+// Один фронт ветра деформирует кроны, полотнища и сухую траву по ходу долины.
+const tagongWindGLSL=`
+ uniform float uWeatherTime;
+ float gustAt(vec2 offset){
+  float t=mod(uWeatherTime-dot(offset,vec2(.91,.42))*19.+.65,4.2);
+  return smoothstep(.02,.85,t)*(1.-smoothstep(1.05,2.4,t));
+ }`
 let azimuth=0,world3D=null
 const elevation=(u,v)=>heightAt(u,v)*.00057
 const planeProject=project
@@ -67,7 +74,24 @@ function setup(){
   "emeiPanorama": ["#382627", "#895045", "#d4a08c", "#fff2e9", "#d95232", "#98685f", 0.25]
 }
  colors.forEach((key,i)=>uniforms[key]={value:new T.Color(styles.base[i])})
+ uniforms.uDawn={value:0};uniforms.uTwilight={value:0};
  uniforms.uDark={value:0};uniforms.uWarm={value:0};uniforms.uHaze={value:styles.base[6]}
+ const weatherKinds={zigong:1,leshan:2,jiuzhaigou:3,kangding:11,huanglong:4,
+  gongga:5,siguniang:5,yading:13,tears:6,hailuo:7,qingcheng:14,
+  tagong:8,emei:9,sanxingdui:10,chengdu:12}
+ uniforms.uWeatherTime={value:0};uniforms.uWeather={value:0};uniforms.uSite={value:new T.Vector3()};uniforms.uReach={value:0}
+ const weatherSources={arrival:null,hover:null}
+ let weatherStart=0,weatherId=null
+ function weather(source,id){
+  weatherSources[source]=id
+  const next=weatherSources.hover||weatherSources.arrival
+  if(next===weatherId)return
+  weatherId=next;weatherStart=performance.now()
+  const anchor=next&&valley.anchor(next)
+  uniforms.uWeather.value=anchor?weatherKinds[next]:0
+  if(anchor)uniforms.uSite.value.set(anchor[0],1-anchor[1],anchor[2])
+  render()
+ }
  let raf=0
  function grade(id){
   if(document.body.dataset.layout!=='moon'&&!['tears','jiuzhaigou','emei'].includes(id))id=null
@@ -86,7 +110,7 @@ function setup(){
  const mat=new T.MeshStandardMaterial({map:tex,roughness:1,side:T.DoubleSide,transparent:true})
  mat.onBeforeCompile=shader=>{Object.assign(shader.uniforms,uniforms)
   shader.vertexShader='varying float vHeight;varying vec2 vGeoUv;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vHeight=position.z;vGeoUv=uv;')
-  shader.fragmentShader='varying float vHeight;varying vec2 vGeoUv;uniform float uFlow,uDark,uWarm,uHaze;uniform vec3 uInk,uRock,uWash,uPaper,uAccent,uRiver;\n'+shader.fragmentShader
+  shader.fragmentShader=tagongWindGLSL+'\nvarying float vHeight;varying vec2 vGeoUv;uniform float uFlow,uDark,uWarm,uHaze,uDawn,uTwilight,uWeather,uReach;uniform vec3 uSite;uniform vec3 uInk,uRock,uWash,uPaper,uAccent,uRiver;\n'+shader.fragmentShader
   shader.uniforms.uTint=uniforms.uTint
   shader.fragmentShader='uniform sampler2D uFibers;uniform vec3 uEdge;uniform vec3 uTint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
   vec2 edge=min(vGeoUv,1.-vGeoUv);
@@ -108,7 +132,57 @@ function setup(){
   float low=1.-smoothstep(.011,.081,vHeight);
   float veil=low*(.69+.27*sin(vMapUv.y*109.+3.*pool+sin(vMapUv.x*23.)));
   tone=mix(tone,uPaper,veil*uHaze*(1.-waterInk));
-  outgoingLight=mix(tone,vec3(.009,.015,.022)+tone*vec3(.146,.194,.245),uDark);
+  // По мере сумерек впадины заполняются тушью, на рассвете проступает сухая кисть.
+  float dusk=uTwilight-uDawn;
+  float fiber=texture2D(uFibers,vMapUv*vec2(4.,15.)).r;
+  float dry=smoothstep(.22,.82,luminosity)*(.72+.28*fiber);
+  float shade=clamp(uDark+dusk*(.42*low-.16*(1.-low))-
+    uDawn*(.38*dry-.17*(1.-dry)),0.,1.);
+  tone=mix(tone,uWash,.13*dusk*low);
+  tone+=uDawn*(fiber-.48)*.09*dry;
+  outgoingLight=mix(tone,vec3(.009,.015,.022)+tone*vec3(.146,.194,.245),shade);
+  if(uWeather>.5 && uReach>0.){
+   vec2 local=vMapUv-uSite.xy;
+   float wet=smoothstep(.011,.09,diffuseColor.g-diffuseColor.r);
+   float noise=texture2D(uFibers,vMapUv*3.).r;
+   float spread=1.-smoothstep(.012,.065,length(local*vec2(.91,1.))+.004*(noise-.5));
+   float strength=uReach*spread;
+   float detail=.65+.35*value;
+   if(uWeather<4.5 || uWeather==11.){
+    // Маска снимается с пигмента исходного русла в тех же UV, что и живопись.
+    float pulse=.5+.5*sin(local.y*460.+local.x*145.+uFlow*1.6+noise*.85);
+    vec3 dye=uWeather<1.5?mix(vec3(.32,.008,.021),vec3(.86,.033,.055),pulse):
+     uWeather<2.5?mix(vec3(.014,.047,.061),vec3(.48,.61,.58),pow(pulse,8.)):
+     (uWeather<3.5||uWeather==11.)?mix(vec3(.035,.18,.20),vec3(.32,.54,.48),pow(pulse,3.)):
+     mix(vec3(.20,.15,.057),vec3(.52,.43,.20),pulse);
+    if(uWeather==2.){
+     float fork=local.x*380.+abs(local.y*220.+sin(local.x*73.));
+     float crest=.5+.5*cos(fork-uWeatherTime*2.7+noise*.9);
+     dye=mix(vec3(.020,.085,.103),vec3(.69,.78,.72),pow(crest,5.));
+    }
+    outgoingLight=mix(outgoingLight,dye*detail*mix(1.,.73,shade),strength*wet*.97);
+   }else if(uWeather<5.5){
+    float ledge=smoothstep(.16,.72,value+.12*noise);
+    outgoingLight=mix(outgoingLight,mix(vec3(.80,.86,.82),vec3(.29,.37,.42),shade),strength*ledge*.66);
+   }else if(uWeather<6.5){
+    outgoingLight*=1.-strength*(.12+.19*(1.-value));
+   }else if(uWeather==8.){
+    float grass=.5+.5*sin(local.y*610.-local.x*290.+noise*3.);
+    outgoingLight=mix(outgoingLight,mix(uRock,uPaper,.40),strength*gustAt(local)*(.16+.32*grass)*(1.-wet));
+   }else if(uWeather==12.){
+    float flicker=.5+.5*cos(local.y*1380.+local.x*690.+noise*3.-uWeatherTime*2.7);
+    float gleam=strength*wet*(.36+.63*pow(flicker,3.));
+    outgoingLight=mix(outgoingLight,mix(vec3(.74,.59,.32),vec3(.62,.72,.56),shade),gleam);
+   }else if(uWeather==13.){
+    float snow=smoothstep(.35,.76,value+.09*noise);
+    outgoingLight=mix(outgoingLight,mix(uPaper,vec3(.070,.103,.135),shade),strength*snow*.67);
+   }else if(uWeather<9.5){
+    float bank=.5+.5*sin(local.y*226.+3.*sin(local.x*102.+uFlow*.23)+noise*.7);
+    float mist=strength*(.17+.42*bank)*(1.-smoothstep(.009,.058,vHeight-uSite.z));
+    outgoingLight=mix(outgoingLight,mix(uPaper,vec3(.26,.32,.34),shade),mist);
+
+   }
+  }
   vec2 q=vMapUv;
   vec2 border=min(q,1.-q);
   float nearEdge=min(border.x,border.y);
@@ -146,6 +220,9 @@ function setup(){
   camera.up.set(-Math.cos(a)*Math.sin(r),Math.cos(a)*Math.cos(r),Math.sin(a))
   camera.lookAt(look);camera.left=-cx/D;camera.right=(W-cx)/D;camera.top=cy/D;camera.bottom=(cy-H)/D
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  const main=!document.body.hasAttribute('data-dream')&&document.body.dataset.layout!=='moon'
+  uniforms.uWeatherTime.value=motion.matches?.65:(performance.now()-weatherStart)/1000
+  uniforms.uReach.value=weatherId&&main?(motion.matches?1:Math.min(1,(performance.now()-weatherStart)/(weatherId==='jiuzhaigou'?3000:610))):0
   valley(a,camera)
   uniforms.uFlow.lastDraw=performance.now()
   renderer.render(scene,camera)
@@ -154,13 +231,32 @@ function setup(){
   vec.set(u-.5,.5-v,z).project(camera)
   return [(1+vec.x)*w()/2,(1-vec.y)*h()/2]
  }
- world3D={render,screen,grade,detailHit:valley.hit,hollows:valley.hollows,setNight(on){uniforms.uDark.value=on?1:0;
-  uniforms.uEdge.value.setHex(on?0x0e0c0a:0xfbf2df)
-  uniforms.uTint.value.setRGB(...(on?[.30,.32,.37]:[1,1,1]))
-  amb.intensity=on?.5:.85;amb.color.setHex(on?0x2b3a4a:0xb9c9d6)
-  sun.intensity=on?1.5:2.35;sun.color.setHex(on?0x9fb4cc:0xfff0d6)
-  fill.intensity=on?.35:.45
-  render()}}
+ const nightSky=new T.Color(0x2b3a4a),daySky=amb.color.clone()
+ const nightSun=new T.Color(0x9fb4cc),daySun=sun.color.clone()
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ let themeFrame=0
+ function setNight(on,animate=false){
+  cancelAnimationFrame(themeFrame)
+  const from=uniforms.uDark.value,target=Number(on),start=performance.now()
+  const reduced=motion.matches
+  const duration=animate?(reduced?320:on?1350:1650)*Math.abs(target-from):0
+  const initialDawn=uniforms.uDawn.value
+  function step(now){
+   const f=duration?Math.min(1,(now-start)/duration):1
+   const eased=f*f*(3-2*f),phase=from+(target-from)*eased
+   const pulse=4*phase*(1-phase)
+   uniforms.uDark.value=phase
+   uniforms.uTwilight.value=reduced?0:pulse
+   uniforms.uDawn.value=reduced?0:on?initialDawn*(1-eased):pulse*Math.min(1,initialDawn+f*6)
+   amb.intensity=.85-.35*phase;amb.color.copy(daySky).lerp(nightSky,phase)
+   sun.intensity=2.35-.85*phase;sun.color.copy(daySun).lerp(nightSun,phase)
+   fill.intensity=.45-.10*phase
+   if(world3D)render()
+   if(f<1)themeFrame=requestAnimationFrame(step)
+  }
+  step(start)
+ }
+ world3D={render,screen,grade,weather,anchor:valley.anchor,clearance:valley.clearance,detailHit:valley.hit,hollows:valley.hollows,setNight}
  const show=()=>{$('land').style.display='none';el.hidden=false;requestAnimationFrame(()=>{if(typeof size==='function'&&typeof draw==='function')render()})}
  art.addEventListener('load',()=>{tex.needsUpdate=true;show()})
  if(art.complete&&art.naturalWidth)show()   // если фактура ещё не пришла, оставляем бумагу, а не чёрный кусок

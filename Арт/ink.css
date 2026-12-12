@@ -43,7 +43,7 @@ body[data-layout=moon] aside :is(header,footer,#panel){width:var(--column);max-w
 body[data-layout=moon] #panel{flex:1;min-height:0;margin:3vh 0 1vh;padding:0 12px 0 0;display:block;scrollbar-width:thin}
 body[data-layout=moon] #panel :is(.back,.row){position:static;background:none;color:var(--rust);border-color:#71331650}
 body[data-layout=moon] #panel h2{color:var(--ink-text);font-size:clamp(32px,3.3vw,60px);line-height:1.08;overflow-wrap:anywhere}
-body[data-layout=moon] #panel :is(h3,a,button),body[data-layout=moon] aside footer :is(button,small),body[data-layout=moon] aside header .seal{color:var(--rust);border-color:#70132375}
+body[data-layout=moon] #panel :is(h3,a,button),body[data-layout=moon] aside footer :is(button,small),body[data-layout=moon] :is(#atlasHome,#atlasSeal) .seal{color:var(--rust);border-color:#70132375}
 body[data-layout=moon] #panel article{padding-bottom:10px;color:var(--ink-text);font-size:clamp(16px,1.16vw,20px);line-height:1.52}
 body[data-layout=moon] #panel .row{margin-top:16px}
 body[data-layout=moon] :is(#split,#vignette,.card-art,nav,#credit){display:none}
@@ -94,7 +94,7 @@ body[data-layout=moon] .vista{display:none}
 .vision-tools button[aria-pressed=true],body.night .vision-tools button[aria-pressed=true]{background:linear-gradient(108deg,#7b261c,#ad452b 58%,#8d3321);clip-path:polygon(1% 5%,39% 0,98% 4%,100% 91%,73% 99%,0 96%)}
 .vision-tools button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 body aside header #atlasHome{position:static;pointer-events:auto;display:flex;align-items:center;gap:14px;width:auto;padding:0;margin:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
-#atlasHome:hover .seal{transform:rotate(3deg)}
+:is(#atlasHome,#atlasSeal):hover .seal{transform:rotate(3deg)}
 body.detail aside footer{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-right:8px;container-type:inline-size}
 body.detail aside footer button{padding:8px 10px;gap:5px;white-space:nowrap;font-size:14px;min-height:38px;justify-content:center}
 body.detail aside footer .step{font:26px/1 Georgia;padding:0;width:38px}
@@ -116,8 +116,21 @@ body.detail aside article{padding-bottom:8px}
 body[data-layout=scroll] .spot.active .pin::after{display:none}
 /* Две группы на одной линии, прокрутка статьи без системной дорожки. */
 body.detail aside footer{flex-wrap:nowrap;padding-right:0}
-body.detail aside footer #about + .step{margin-inline-start:auto}
-body[data-layout=scroll] aside footer{margin-right:2.5vw}
+body.detail aside footer #catalog + .step{margin-inline-start:auto}
+body.detail aside footer{margin-right:0}
+body aside #panel .placesLink,body aside:not(:has(#panel .placesLink,.step)) footer #catalog{display:none}
+body aside footer #catalog{display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+body:not([data-sheet]) aside footer{justify-content:flex-start;column-gap:clamp(10px,1.2vw,18px)}
+body:not([data-sheet]) aside #panel[data-more]{
+ mask-image:linear-gradient(to bottom,#000 calc(100% - var(--fade-edge)),transparent);
+}
+body:not([data-sheet]) aside #panel{scroll-padding-bottom:30px}
+@container(max-width:280px){body.detail aside footer #catalog{font-size:12px}}
+body[data-layout=moon] aside footer #catalog{color:var(--rust)}
+body[data-sheet] aside #panel .placesLink{display:inline-flex;align-items:center;min-height:44px;margin:0 0 12px;color:var(--action);font:var(--ui-type)}
+body aside #panel h2.provinceHeading{font-size:24px;line-height:1.2;margin:24px 0 8px}
+body aside #panel:has(.provinceHeading){min-height:0;display:block;overflow:auto}
+body aside #panel .province-section article{padding-top:14px}
 body.detail aside #panel,body[data-layout=moon] aside #panel{scrollbar-width:none}
 body.detail aside #panel::-webkit-scrollbar{display:none}
 @container(max-width:280px){body.detail aside footer button{font-size:12px;padding:4px}body.detail aside footer .step{width:26px}}
@@ -268,19 +281,19 @@ body[data-layout=moon] aside footer button:hover{color:var(--rice);background:va
 }
 
 /* Листание. Рисунок компактнее области нажатия. */
-body.detail aside footer button.step,
-body.detail aside footer button.step:is(:hover,:active,:focus-visible){
+body.detail aside button.step,
+body.detail aside button.step:is(:hover,:active,:focus-visible){
  border:0;border-radius:0;background:none;color:var(--action);box-shadow:none;
  align-items:center;justify-content:center}
-body.detail aside footer button.step{--arrow:url("data:image/svg+xml,%3Csvg%20xmlns=%22http%3A//www.w3.org/2000/svg%22%20viewBox=%220%200%2042%2032%22%3E%3Cpath%20opacity=%22.36%22%20d=%22M5%2015Q22%2012%2036%2015L30%2019%206%2018Z%22/%3E%3Cpath%20d=%22M39%2013Q26%2012%2011%2015L21%205%2019%203Q13%2010%202%2016L18%2029%2022%2027%2010%2018Q19%2016%2034%2017ZM12%2019L31%2018%2026%2020Z%22/%3E%3C/svg%3E")}
-body.detail aside footer button.step:last-child{--arrow:url("data:image/svg+xml,%3Csvg%20xmlns=%22http%3A//www.w3.org/2000/svg%22%20viewBox=%220%200%2042%2032%22%3E%3Cpath%20opacity=%22.36%22%20d=%22M5%2015Q22%2012%2036%2015L30%2019%206%2018Z%22/%3E%3Cpath%20d=%22M2%2014Q16%2016%2031%2013L20%204%2025%204Q29%209%2040%2015L22%2029%2020%2026%2032%2017Q18%2019%205%2017ZM9%2013L25%2011%2028%2013Z%22/%3E%3C/svg%3E")}
-body.detail aside footer button.step:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+body.detail aside button.step{--arrow:url("data:image/svg+xml,%3Csvg%20xmlns=%22http%3A//www.w3.org/2000/svg%22%20viewBox=%220%200%2042%2032%22%3E%3Cpath%20opacity=%22.36%22%20d=%22M5%2015Q22%2012%2036%2015L30%2019%206%2018Z%22/%3E%3Cpath%20d=%22M39%2013Q26%2012%2011%2015L21%205%2019%203Q13%2010%202%2016L18%2029%2022%2027%2010%2018Q19%2016%2034%2017ZM12%2019L31%2018%2026%2020Z%22/%3E%3C/svg%3E")}
+body.detail aside button.step:not(:has(+.step)){--arrow:url("data:image/svg+xml,%3Csvg%20xmlns=%22http%3A//www.w3.org/2000/svg%22%20viewBox=%220%200%2042%2032%22%3E%3Cpath%20opacity=%22.36%22%20d=%22M5%2015Q22%2012%2036%2015L30%2019%206%2018Z%22/%3E%3Cpath%20d=%22M2%2014Q16%2016%2031%2013L20%204%2025%204Q29%209%2040%2015L22%2029%2020%2026%2032%2017Q18%2019%205%2017ZM9%2013L25%2011%2028%2013Z%22/%3E%3C/svg%3E")}
+body.detail aside button.step:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
 @supports (mask-image:linear-gradient(black,black)) or (-webkit-mask-image:linear-gradient(black,black)){
- body.detail aside footer button.step{font-size:0}
- body.detail aside footer button.step::before{
+ body.detail aside button.step{font-size:0}
+ body.detail aside button.step::before{
   content:"";width:28px;height:22px;background:currentColor;
   -webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat}
- body.detail aside footer button.step:active::before{opacity:.68}
+ body.detail aside button.step:active::before{opacity:.68}
 }
 
 /* Компас. На телефоне карту поворачивают двумя пальцами. */
@@ -343,3 +356,15 @@ body nav #compass:is(:hover,:focus-visible,:active){filter:none;background:radia
 #compassHint small{display:block;font:12px/1.5 var(--serif);opacity:.82}
 #compassHint .tilt-tip,#compass:has(.hub:hover) .turn-tip{display:none}
 #compass:has(.hub:hover) .tilt-tip{display:inline}
+
+/* В плоской карте дымка также привязана к берегам. */
+body:not([data-dream]):not([data-layout=moon]) #land .mist{animation:none}
+
+#marks .spot:is(:hover,:focus-visible,.objectHover){z-index:11}
+#marks .spot:is(:hover,:focus-visible,.objectHover) .pin svg{scale:1.28;filter:drop-shadow(0 0 2px var(--silk))}
+body #marks .spot:is(:hover,:focus-visible,.objectHover) .pin{--pigment:#741c2a;--silk:#fff2d6}
+body.night #marks .spot:is(:hover,:focus-visible,.objectHover) .pin{--pigment:#ffd8ce;--silk:#4a2631}
+body #marks .spot:is(:hover,:focus-visible,.objectHover) span{background:#721b2a;color:#fff4db;text-shadow:none;-webkit-text-stroke:0;border-radius:2px;visibility:visible!important;transform:translateY(-2px)}
+
+#marks .anchor-stem{position:absolute;left:0;top:0;height:1px;transform-origin:0 50%;background:#75342699;pointer-events:none}
+body.night #marks .anchor-stem{background:#e8c69cb3}

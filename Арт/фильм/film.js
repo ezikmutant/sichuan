@@ -225,7 +225,6 @@
   if(!sheets[i]){
    const img=new Image()
    img.onload=()=>{if(movie.open)draw()}
-   img.onerror=()=>{if(movie.open)get('.exitFilm').textContent='К атласу'}
    sheets[i]=img
    img.src=root+(i+1)+'.webp'
   }
@@ -327,20 +326,40 @@
   g.globalAlpha=.46*washStrength;g.drawImage(wet,0,0);g.restore()
   g.drawImage(wet,0,0)
  }
+ function wrapLine(line,width,size){
+  const rows=[];let row=''
+  for(const word of line.split(' ')){
+   if(row&&pen.measureText(row+' '+word).width>width-size*.25){rows.push(row);row=''}
+   row+=(row?' ':'')+word
+  }
+  rows.push(row)
+  return rows
+ }
+ // Единая высота для всех реплик. Пересчитываем только при смене размера окна.
+ let filmLayout
+ function compose(W,H){
+  const small=W/H<1.17,ratio=W/(studio?1920:innerWidth)
+  const size=small?Math.min(W*.052,H*.031,22*ratio):Math.min(W*.021,H*.056)
+  const width=Math.round(W*(small?.89:W/H<1.6?.38:.333)),font=size+'px Georgia, serif'
+  if(!small)return {small,size,width,font,height:H,center:H*.46}
+  pen.font=font
+  const lines=cuts.map(p=>wrapLine(p.line,width,size))
+  const rows=Math.max(...lines.map(line=>line.length))
+  const copy=Math.ceil(size*(rows*1.35+.24))
+  const bottom=get('.exitFilm').getBoundingClientRect().top*H/innerHeight
+  const height=Math.min(H*.78,bottom-copy-22*ratio)
+  const center=(height+bottom)/2
+  movie.style.setProperty('--caption-center',center/H*100+'%')
+  return {small,size,width,font,height,center,lines}
+ }
  function lettering(i,p,phase){
   if(time>=total||!started)return
-  const W=c.width,H=c.height,small=W/H<1.17,ratio=W/(studio?1920:innerWidth)
-  const size=small?Math.min(W*.052,H*.031):Math.min(W*.021,H*.056)
-  const width=Math.round(W*(small?.87:W/H<1.6?.38:.333)),font=size+'px Georgia, serif'
+  const W=c.width,H=c.height
+  const {small,size,width,font,center,lines}=filmLayout
   const tag=[i,W,H].join('/')
   if(tag!==pageKey){
    pageKey=tag;pen.font=font
-   const words=p.line.split(' '),rows=[];let row=''
-   for(const word of words){
-    if(row&&pen.measureText(row+' '+word).width>width-size*.25){rows.push(row);row=''}
-    row+=(row?' ':'')+word
-   }
-   rows.push(row)
+   const rows=lines?.[i]||wrapLine(p.line,width,size)
    typeLayer.width=width;typeLayer.height=Math.ceil(size*(rows.length*1.35+.24))
    pen.font=font;pen.textAlign=small?'center':'left';pen.fillStyle='#242221'
    rows.forEach((v,j)=>pen.fillText(v,small?width/2:size*.1,(1.02+j*1.35)*size))
@@ -350,7 +369,7 @@
     travel[n]=Math.max(0,Math.hypot((x-.19)*.89,(y-.36)*.57)+fiber)
    }
   }
-  const h=typeLayer.height,ox=small?(W-width)*.5:W*.063,oy=(small?.711:.46)*H-h*.5
+  const h=typeLayer.height,ox=small?(W-width)*.5:W*.063,oy=center-h*.5
   const enter=i?phase:phase-1.21,remain=p.length-phase
   if(enter<0)return
   const mode=reduced.matches?'still':typeModes[i]||'still'
@@ -375,6 +394,7 @@
  function fit(){
   const ratio=Math.min(1.6,devicePixelRatio,2100/innerWidth)
   c.width=layer.width=Math.round(innerWidth*ratio);c.height=layer.height=Math.round(innerHeight*ratio)
+  filmLayout=compose(c.width,c.height)
   draw()
  }
  function draw(){
@@ -406,6 +426,7 @@
     g.save();g.globalAlpha=.44*Math.sin(Math.PI*k);g.drawImage(cloud,0,c.height*(.44-.31*k),c.width,c.height*.81);g.restore()
    }else{reveal(k,p.shot,cuts[first-1].shot);g.drawImage(layer,0,0)}
   }else paint(g,p.shot,u,time)
+  riverCrane(g,time)
   lettering(i,p,phase)
   g.globalAlpha=1
  }
@@ -570,7 +591,7 @@
   ctx.clip(new Path2D('M336 0H746L718 16 681 59 660 83 655 104 660 129 647 165 645 189 657 207 658 250 666 268 660 368 662 437 648 512 H336Z M893 0L922 58 954 96 980 116 997 171 1019 196 1024 196V0Z'))
   ctx.globalCompositeOperation='multiply';ctx.drawImage(paper,336,0,688,512);ctx.restore()
  }
- // Координаты в нижней трети burial.webp. Сплошной силуэт поверх деревни и мглы.
+ // Координаты в нижней трети burial.png. Сплошной силуэт поверх деревни и мглы.
  const graveMask=new Path2D(
   'M351 408 Q420 331 489 306 Q536 262 579 261 L579 253 Q568 243 586 235 Q599 216 619 235 Q640 253 626 257 L626 269 L666 251 L666 205 Q652 197 670 181 Q694 153 723 181 Q740 203 725 205 L725 223 Q775 176 862 199 L904 219 L944 220 L1024 166 V512 H351 Z')
  let burialLayers,graveMist,graveCover
@@ -608,20 +629,92 @@
   ctx.fill(new Path2D('M-17 1 Q-3 -2 17 0 Q1 1 -17 1 M-9 2.4 Q-4 1 4 2 Q-2 2.7 -9 2.4'))
   ctx.restore()
  }
+ // Проекция маха в плечевом и кистевом суставах. Дальнее крыло за корпусом.
+ function bird(ctx,t,j,x,y,w){
+  const cycle=t/[3.85,4.52,4.18][j]+[.09,.51,.28][j],v=cycle-Math.floor(cycle)
+  const beat=3*Math.PI*2*Math.min(1,v/.77)
+  const active=smooth(v/.085)*smooth((.77-v)/.09)
+  const lift=active*Math.sin(beat)+.14, flex=active*Math.sin(beat-.68)+.17
+  ctx.save();ctx.translate(x+w*.5,y+w*.42+lift*w*.036);ctx.scale(w/100,w/100)
+  ctx.rotate(-.08+.035*Math.sin(t*1.6+j));ctx.lineJoin='round';ctx.lineCap='round'
+  function mark(d,color,edge,width=1){
+   const path=new Path2D(d);if(color){ctx.fillStyle=color;ctx.fill(path)}
+   if(edge){ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke(path)}
+  }
+  function wing(side){
+   const far=side>0,dx=far?16:-19,dy=far?-8:7
+   const elbowX=dx*.86+3,elbowY=dy*.55-lift*19
+   const wristX=dx*1.49+5-5*lift,wristY=dy*1.4-lift*23-flex*13
+   const tipX=wristX+dx*.74-10,tipY=wristY+dy*.57-17*flex
+   const ink=far?'#817d76':'#55544f',paper=far?'#dcd7cb':'#f9f5ea'
+   ctx.save();ctx.globalAlpha*=far?.78:.97
+   mark('M-10 1 Q'+(elbowX-16)+' '+(elbowY+4)+' '+(wristX-10)+' '+(wristY+2)+' L'+tipX+' '+tipY+' Q'+(wristX+10)+' '+(wristY-2)+' 9 -3 Z',paper,ink,1)
+   for(let k=0;k<12;k++){
+    const f=k/11,bend=Math.sin(f*Math.PI),lag=active*Math.sin(beat-.57-f*.61)
+    const X=elbowX*(1-f)+wristX*f-2,Y=elbowY*(1-f)+wristY*f
+    const ex=X-18+f*(dx*.74+8)-4*bend,ey=Y+dy*(.29+f*.28)-(6+f*10)*lag+3*bend
+    ctx.beginPath();ctx.moveTo(X+3,Y-1);ctx.quadraticCurveTo(X-5,Y+2,ex,ey)
+    ctx.quadraticCurveTo(X-7,Y+5,X-3,Y+3);ctx.closePath()
+    ctx.fillStyle=k<5?(far?'#66645f':'#373839'):paper;ctx.fill()
+    ctx.lineWidth=.68;ctx.strokeStyle=ink;ctx.stroke()
+   }
+   ctx.restore()
+  }
+  wing(1)
+  mark('M-14 3 Q-30 7 -50 12 M-16 5 L-46 15',null,'#3b3a36',1.45)
+  mark('M-24 6 Q-9 -9 9 -4 C19 -3 25 -15 34 -12 L39 -10 Q35 -7 32 -8 C22 -7 17 4 5 6 Q-9 10 -24 6Z','#f8f4e9','#454443',1.2)
+  mark('M-25 6 Q-16 -2 -5 1 L-14 7Z M9 -3 Q19 -2 29 -11 L36 -11 Q30 -8 25 -5 L16 1Z M36 -11 L53 -9 L36 -8Z','#353637')
+  mark('M29 -12 Q33 -16 37 -11Z','#a13b2c')
+  wing(-1);ctx.restore()
+ }
+ // Общий передний план для колокола и ивы. Смена фона не обрывает полёт.
+ const bell=cuts.find(p=>p.shot===9),willow=cuts.find(p=>p.shot===11)
+ function riverCrane(ctx,seconds){
+  const elapsed=seconds-bell.start,duration=willow.start+willow.length-bell.start
+  if(elapsed<0||elapsed>=duration)return
+  const W=ctx.canvas.width,{height,small}=filmLayout
+  const u=reduced.matches?.4:elapsed/duration
+  const size=small?Math.min(W*.076,height*.07):W*.027
+  const start=small?-size*1.3:W*.39
+  const x=start+(W+size*.35-start)*u
+  const y=height*(.49-.094*u)
+  ctx.save()
+  // На широком экране журавль проступает вместе с утёсом.
+  if(!small)ctx.globalAlpha=smooth(elapsed/.94)
+  bird(ctx,reduced.matches?0:seconds,1,x,y,size)
+  ctx.restore()
+ }
+ // Центр действия и минимальная ширина плана в координатах рисунка 1024 × 512.
+ // В рассвете одновременно держим старика (x≈650) и солнце (x=869).
+ const portraitShots={
+  0:[687,252],1:[788,332],2:[738,266],3:[741,262],4:[603,380],5:[794,283],
+  6:[705,422],7:[684,300],8:[712,300],9:[771,381],10:[744,271],11:[691,270],
+  12:[778,339],13:[765,230],14:[813,264],15:[770,236],16:[790,252],
+  17:[699,418],18:[699,468],19:[622,289],20:[723,389],21:[649,238],
+  22:[769,287],23:[792,374],24:[757,267],25:[803,297],27:[793,340],
+  28:[759,317],29:[708,396]
+ }
  function paint(ctx,id,u,t){
   const src=source(id),img=sheet(Math.floor(src/3)),sy=src%3*512
   if(!img.naturalWidth)return
-  const W=ctx.canvas.width,H=ctx.canvas.height,narrow=W/H<1.17,height=narrow?H*.57:H
+  const W=ctx.canvas.width,H=ctx.canvas.height,narrow=filmLayout.small,height=filmLayout.height
   const sceneTime=t
-  if(reduced.matches){u=.5;t=0}
+  if(reduced.matches){u=id===28?1:.5;t=0}
   const a=smooth(u),pan=a-.5
-  const focus=({0:.701,1:.74,2:.72,3:.78,4:.64,5:.81,10:.71,12:.65,13:.78,14:.78,15:.79,16:.75,17:.82,19:.625,20:.715,23:.78,24:.75,27:.82})[id]||.69
   const zoom=({0:1.13,3:1.32,23:1.04,22:1.115,25:1.4,27:1.72,28:1.13,29:1.38})[id]||1.018
-  const scale=Math.max(W/1024,height/512)*(zoom+(id===21?.06:.027)*a)
+  const travel=id===21?.06:.027
+  const [focus,span]=portraitShots[id]
+  const base=Math.max(W/1024,height/512)
+  const scale=(narrow?Math.min(base,W/(span*(zoom+travel))):base)*(zoom+travel*a)
   const anchor=id===20?.62:id===3?.99:id===27?.03:id===22?.67:id===24?.82:id===0?.81:.5
+  const extra=W-1024*scale
+  const x=narrow?Math.max(extra,Math.min(0,W/2-focus*scale+pan*5)):
+   extra*(id===22?.94-.19*a:id===27?.96:id===29?.7:id===0?.68:.53)+pan*5
+  const gap=height-512*scale, y=gap*(gap>0?.46:anchor)
+  const top=Math.max(0,y),bottom=Math.min(height,y+512*scale)
   ctx.save();ctx.fillStyle='#f3eee6';ctx.fillRect(0,0,W,H)
-  ctx.beginPath();ctx.rect(0,0,W,height);ctx.clip()
-  ctx.translate((W-1024*scale)*(narrow?focus:id===22?.94-.19*a:id===27?.96:id===29?.7:id===0?.68:.53)+pan*5,(height-512*scale)*anchor)
+  ctx.beginPath();ctx.rect(0,top,W,bottom-top);ctx.clip()
+  ctx.translate(x,y)
   ctx.scale(scale,scale)
   function place(key,i,x,y,h,opacity=1){
    const image=art[key];if(!image?.naturalWidth)return
@@ -643,6 +736,10 @@
    ctx.save();ctx.globalAlpha=clamp(amount);ctx.fillStyle=gradient;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore()
   }
   const flex=(...args)=>bend(ctx,img,sy,...args)
+  // Один жест за план. При перемотке положение определяется временем сцены.
+  function gesture(start,peak,end){
+   return reduced.matches?0:smooth((u-start)/(peak-start))*(1-smooth((u-peak)/(end-peak)))
+  }
   function wick(x,y,h){
    const beat=Math.sin(t*5+x)+.42*Math.sin(t*9.3)+.26*Math.sin(t*13+x)
    // Выбираем только пигмент пламени. У фитиля сдвиг равен нулю.
@@ -707,44 +804,6 @@
    }
   }
   function fog(y,s,p,h=1){drift(ctx,t,y,s,p,h)}
-  // Проекция маха в плечевом и кистевом суставах. Дальнее крыло за корпусом.
-  function bird(j,x,y,w){
-   const cycle=t/[3.85,4.52,4.18][j]+[.09,.51,.28][j],v=cycle-Math.floor(cycle)
-   const beat=3*Math.PI*2*Math.min(1,v/.77)
-   const active=smooth(v/.085)*smooth((.77-v)/.09)
-   const lift=active*Math.sin(beat)+.14, flex=active*Math.sin(beat-.68)+.17
-   ctx.save();ctx.translate(x+w*.5,y+w*.42+lift*w*.036);ctx.scale(w/100,w/100)
-   ctx.rotate(-.08+.035*Math.sin(t*1.6+j));ctx.lineJoin='round';ctx.lineCap='round'
-   function mark(d,color,edge,width=1){
-    const path=new Path2D(d);if(color){ctx.fillStyle=color;ctx.fill(path)}
-    if(edge){ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke(path)}
-   }
-   function wing(side){
-    const far=side>0,dx=far?16:-19,dy=far?-8:7
-    const elbowX=dx*.86+3,elbowY=dy*.55-lift*19
-    const wristX=dx*1.49+5-5*lift,wristY=dy*1.4-lift*23-flex*13
-    const tipX=wristX+dx*.74-10,tipY=wristY+dy*.57-17*flex
-    const ink=far?'#817d76':'#55544f',paper=far?'#dcd7cb':'#f9f5ea'
-    ctx.save();ctx.globalAlpha=far?.78:.97
-    mark('M-10 1 Q'+(elbowX-16)+' '+(elbowY+4)+' '+(wristX-10)+' '+(wristY+2)+' L'+tipX+' '+tipY+' Q'+(wristX+10)+' '+(wristY-2)+' 9 -3 Z',paper,ink,1)
-    for(let k=0;k<12;k++){
-     const f=k/11,bend=Math.sin(f*Math.PI),lag=active*Math.sin(beat-.57-f*.61)
-     const X=elbowX*(1-f)+wristX*f-2,Y=elbowY*(1-f)+wristY*f
-     const ex=X-18+f*(dx*.74+8)-4*bend,ey=Y+dy*(.29+f*.28)-(6+f*10)*lag+3*bend
-     ctx.beginPath();ctx.moveTo(X+3,Y-1);ctx.quadraticCurveTo(X-5,Y+2,ex,ey)
-     ctx.quadraticCurveTo(X-7,Y+5,X-3,Y+3);ctx.closePath()
-     ctx.fillStyle=k<5?(far?'#66645f':'#373839'):paper;ctx.fill()
-     ctx.lineWidth=.68;ctx.strokeStyle=ink;ctx.stroke()
-    }
-    ctx.restore()
-   }
-   wing(1)
-   mark('M-14 3 Q-30 7 -50 12 M-16 5 L-46 15',null,'#3b3a36',1.45)
-   mark('M-24 6 Q-9 -9 9 -4 C19 -3 25 -15 34 -12 L39 -10 Q35 -7 32 -8 C22 -7 17 4 5 6 Q-9 10 -24 6Z','#f8f4e9','#454443',1.2)
-   mark('M-25 6 Q-16 -2 -5 1 L-14 7Z M9 -3 Q19 -2 29 -11 L36 -11 Q30 -8 25 -5 L16 1Z M36 -11 L53 -9 L36 -8Z','#353637')
-   mark('M29 -12 Q33 -16 37 -11Z','#a13b2c')
-   wing(-1);ctx.restore()
-  }
   if(id===22&&art.road?.naturalWidth)ctx.drawImage(art.road,0,0,1024,512)
   else if(id===1&&art.spice?.naturalWidth)ctx.drawImage(art.spice,0,0,1024,512)
   else if([23,24,25].includes(id)&&art.river?.naturalWidth)ctx.drawImage(art.river,0,({23:512,24:1024,25:0})[id]+3,1024,506,0,0,1024,512)
@@ -753,9 +812,19 @@
   else ctx.drawImage(img,0,sy+2,1024,508,0,0,1024,512)
   switch(id){
    case 0:
+    // Под тяжестью дождя чуть опускается только тонкий конец сосновой ветви.
+    if(!reduced.matches)flex(635,93,207,144,(j,v)=>1.9*(1-v)**2*Math.sin(1.63*t-2*v),true)
     fog(193,7,.49);fog(312,-9,.47)
     flutter(686,375,36,26,2.3,3.8)
-    bird(0,397+240*u,129-32*u,43);bird(1,317+214*u,151-19*u,36);bird(2,242+193*u,119-8*u,29)
+    // На телефоне стая летит по видимому небу. Сохраняем ступеньку и размах крыльев.
+    if(narrow){
+     const span=W/scale,left=-x/scale,k=Math.min(1,span/356)
+     bird(ctx,t,0,left+span*(.41+.235*u),128-22*u,43*k)
+     bird(ctx,t,1,left+span*(.225+.21*u),153-19*u,36*k)
+     bird(ctx,t,2,left+span*(.058+.18*u),112-8*u,29*k)
+    }else{
+     bird(ctx,t,0,397+240*u,129-32*u,43);bird(ctx,t,1,317+214*u,151-19*u,36);bird(ctx,t,2,242+193*u,119-8*u,29)
+    }
     rain(275,1140,508);break
    case 1:rain(611,900,210);bank(845,137,173,228,.57,-51);break
    case 21:{
@@ -817,6 +886,8 @@
     }
     fog(258,-6,.43,.6);fog(344,8,.52,.79);break}
    case 5:{
+    // Складка плаща подхватывает порыв вслед за знамёнами.
+    if(!reduced.matches)flex(853,243,170,155,(j,v)=>2.4*Math.sin(Math.PI*v)**2*Math.sin(2.2*t-3*v))
     // Ткань выгибается сильнее у свободного края. Древки смещаются вместе с рядами.
     pc.clearRect(0,0,800,410)
     pc.drawImage(img,0,sy,800,410,0,0,800,410)
@@ -835,9 +906,15 @@
     ctx.restore()
     bank(534,250,755,372,.44,164,1);bank(431,374,716,148,.65,-215)
     fog(222,-14,.53);break}
-   case 4:
+   case 4:{
+    const touch=gesture(.21,.56,.93)
+    if(touch){
+     flex(422,191,70,95,(j,v)=>-2.1*touch*Math.sin(Math.PI*v)**2,true)
+     flex(644,317,76,108,(j,v)=>-2.6*touch*Math.sin(Math.PI*v)**2,true)
+    }
     ripples(321,278,313,66,0);ripples(513,415,368,80,2)
     bank(722,387,844,235,.41,-158,1);break
+   }
    case 24:rain(484,1110,508);bank(752,418,794,255,.82,199);break
    case 25:bank(737,329,807,413,.66,-243,1);fog(401,-13,.69);break
    case 6:case 29:
@@ -862,13 +939,16 @@
     const spread=smooth((u-.65)/.33)
     ctx.save();ctx.globalCompositeOperation='multiply';ctx.translate(699,392);ctx.scale(1,.22)
     shade(-33*spread,5,9+56*spread,'#8e2115',spread*.89);ctx.restore();break}
-   case 9:bank(645,346,871,254,.91,-184);fog(219,8,.58);bird(1,480+139*u,216-21*u,26);ripples(91,389,561,112,0);break
+   case 9:
+    bank(645,346,871,254,.91,-184);fog(219,8,.58)
+    ripples(91,389,561,112,0);break
    case 10:bank(579,213,799,318,.38,260,1);fog(179,8,.53,1.27);flex(350,58,309,191,(j,v)=>v*3*Math.sin(t*1.35-v));break
    case 11:
     flex(395,30,372,310,(j,v)=>v*v*5*Math.sin(t*1.75-2*v))
     ripples(381,341,416,140,1);fog(269,6,.45,.6);break
    case 12:case 27:
     bank(726,265,723,287,.72,-204);fog(100,6,.44)
+    if(id===12&&!reduced.matches)flex(619,340,65,56,(j,v)=>1.75*(1-v)*Math.sin(2.8*t+2*v),true)
     if(id===12)bank(670,431-93*a,681,348,smooth((u-.3)/.55),123)
     else{
      // Обе фразы делят один пролёт. Привязка к началу второй сохраняет
@@ -886,8 +966,8 @@
       fade.addColorStop(0,'#000');fade.addColorStop(.48,'#0008');fade.addColorStop(1,'#0000')
       pc.fillStyle=fade;pc.fillRect(0,0,391,403);pc.restore()
       ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.72*veil
-      ctx.translate(798+6*v,44-14*appear);ctx.scale(-1,1)
-      ctx.drawImage(patch,0,0,391,403,0,0,193,199);ctx.restore()
+      ctx.translate(750+7*v,33-12*appear);ctx.scale(-1,1)
+      ctx.drawImage(patch,0,0,391,403,0,0,176,181.4);ctx.restore()
       place('spirits',5,842-5*v,137+4*v,46,.86*smooth((v-.24)/.54))
       bank(786,161,337,120,.92*appear,95)
      }
@@ -906,6 +986,9 @@
     wick(767,251,54)
     shade(758,348,176,'#ffb380',.13+.043*Math.sin(t*5));break
    case 17:{
+    // Пальцы на миг подбираются к ладони до появления гостей. Косяк и кольцо неподвижны.
+    const hesitate=gesture(.18,.32,.49)
+    if(hesitate)flex(793,66,85,91,(j,v)=>-2.35*hesitate*Math.sin(Math.PI*v)**2)
     const local=cuts[35].start+u*(cuts[38].start-cuts[35].start)
     const v=clamp((local-cuts[37].start)/cuts[37].length)
     ctx.save();ctx.beginPath();ctx.rect(470,0,271,415);ctx.clip()
@@ -1005,8 +1088,14 @@
   }
   ctx.restore()
   if(narrow){
-   const gr=ctx.createLinearGradient(0,height*.79,0,height)
-   gr.addColorStop(0,'#f3eee600');gr.addColorStop(1,'#f3eee6');ctx.fillStyle=gr;ctx.fillRect(0,height*.79,W,height*.22)
+   // Широкие групповые сцены растворяются в бумаге с обеих сторон.
+   const fade=(edge,inside)=>{
+    const gr=ctx.createLinearGradient(0,edge,0,inside)
+    gr.addColorStop(0,'#f3eee6');gr.addColorStop(1,'#f3eee600')
+    ctx.fillStyle=gr;ctx.fillRect(0,edge,W,inside-edge)
+   }
+   if(top>0)fade(top,top+Math.min(top*2,(bottom-top)*.09))
+   fade(bottom,bottom-(bottom-top)*.21)
   }
  }
  // Шумы перекрываются по времени. Смена рисунка не обнуляет атмосферу.
@@ -1172,6 +1261,7 @@
  if(studio){
   studio.append(movie);movie.setAttribute('open','');movie.classList.add('running')
   started=true;c.width=layer.width=1920;c.height=layer.height=1080
+  filmLayout=compose(c.width,c.height)
   window.renderInkFrame=seconds=>{time=seconds;draw()}
   window.inkReady=Promise.all([...loadParts(),...Array.from({length:7},async(_,i)=>{const img=sheet(i);return img.decode()})])
   return

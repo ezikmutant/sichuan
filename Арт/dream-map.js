@@ -59,7 +59,7 @@ function dreamMap(root){
   // Проценты ширины и высоты объекта, предпочтительная сторона подписи.
   const occupied=[],objects=[]
   const origin=root.getBoundingClientRect()
-  for(const ctl of document.querySelectorAll('.atlasModes,nav button')){
+  for(const ctl of document.querySelectorAll('.atlasModes')){
    const r=ctl.getBoundingClientRect()
    if(r.width&&r.height)occupied.push([r.left-origin.x,r.top-origin.y,r.right-origin.x,r.bottom-origin.y])
   }

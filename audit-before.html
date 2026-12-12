@@ -1,0 +1,455 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Сычуань · Тушь</title>
+<link rel="stylesheet" href="ui-kit.css?v=20261221a">
+<link rel="stylesheet" href="Арт/ink.css?v=20261212edge"><link rel="stylesheet" href="Арт/фильм/film.css?v=20261212paper"><link rel="stylesheet" href="search.css?v=20261212stroke"><link rel="stylesheet" href="Арт/dreams.css?v=20261212trio"><link rel="stylesheet" href="Арт/mobile.css?v=20261212edge"><a class="skip" href="#panel">К содержанию</a><div id="live" class="sr-only" aria-live="polite"></div><div id="view"><div id="bleed"></div><canvas id="globe" hidden></canvas><div id="mood"></div><canvas id="clouds"></canvas><div id="land"><canvas id="surface" width="1152" height="1152"></canvas><div class="plane mist"></div><svg id="birds" viewBox="0 0 160 80" fill="currentColor"><path id="wing" d="M0 0Q15 1 21 9Q29 -2 48 -3Q31 1 21 14Q14 5 0 0"/><use href="#wing" transform="translate(67 22) scale(.72)"/><use href="#wing" transform="translate(35 48) scale(.48)"/><use href="#wing" transform="translate(116 5) scale(.43)"/></svg></div><div id="veil"></div><div id="spirits" aria-hidden="true"></div><div id="world"></div><div id="marks"></div></div><div id="vignette"></div><div id="credit">Natural Earth · Mapzen Terrain Tiles</div><div id="split" role="separator" aria-orientation="vertical" aria-label="Ширина панели" tabindex="0"></div>
+<aside><header><button id="atlasHome" onclick="go('')" title="На стартовую"><span class="seal">蜀</span>Атлас провинции</button><button id="openSearch" aria-label="Поиск по атласу" aria-haspopup="dialog" title="Поиск по атласу"><svg viewBox="0 0 36 36" width="27" height="27" aria-hidden="true" fill="currentColor">
+ <path fill-rule="evenodd" d="M17 2C8 1 2 7 2 15Q2 26 14 27C21 27 27 21 27 14Q27 5 18 2L20 4Q15 1 9 4ZM14 5C8 5 5 10 5 15Q6 24 15 24C20 24 24 19 24 14Q23 5 14 5Z"/>
+ <path d="M20 24L24 20Q25 23 34 31L33 34L29 32L31 35Q25 30 20 24M8 16Q6 8 15 7Q9 9 8 16" />
+ <path opacity=".5" d="M1 12Q0 24 11 27Q2 23 1 12M25 22L35 30L34 31Z"/></svg><span>Поиск</span></button></header><main id="panel" tabindex="-1"></main><footer><button id="people">Персоны</button><a id="catalog" href="#list">Все места</a></footer></aside>
+
+<dialog id="atlasFinder" aria-labelledby="finderTitle">
+ <div class="finder-head"><h2 id="finderTitle">Поиск по атласу</h2><button id="finderClose" aria-label="Закрыть поиск">×</button></div>
+ <div role="search" class="atlas-field"><svg viewBox="0 0 36 36" width="27" height="27" aria-hidden="true" fill="currentColor">
+ <path fill-rule="evenodd" d="M17 2C8 1 2 7 2 15Q2 26 14 27C21 27 27 21 27 14Q27 5 18 2L20 4Q15 1 9 4ZM14 5C8 5 5 10 5 15Q6 24 15 24C20 24 24 19 24 14Q23 5 14 5Z"/>
+ <path d="M20 24L24 20Q25 23 34 31L33 34L29 32L31 35Q25 30 20 24M8 16Q6 8 15 7Q9 9 8 16" />
+ <path opacity=".5" d="M1 12Q0 24 11 27Q2 23 1 12M25 22L35 30L34 31Z"/></svg><input id="atlasQuery" type="search" autofocus maxlength="120" autocomplete="off" placeholder="Место, имя или тема" aria-label="Место, имя или тема" aria-controls="atlasResults"><button id="atlasClear" aria-label="Очистить запрос" hidden>×</button></div>
+ <div id="searchTitle" role="status"></div><div id="atlasResults"></div></dialog>
+ <div class="vision-tools atlasModes"><div role="group" aria-label="Режим просмотра"><button aria-pressed="true">Карта</button><button>Панорама</button><button>Мир Снов</button></div></div>
+<nav><button type="button" id="compass" aria-label="Компас. Поворот и наклон карты" aria-description="Тяните центр вверх или вниз для наклона, вращайте обод для поворота. Клик вернёт север наверх. Стрелки меняют ракурс, Home возвращает север.">
+<svg viewBox="0 0 88 88" aria-hidden="true" fill="currentColor">
+<path fill="none" stroke="currentColor" stroke-width="1.9" d="M37 3C62-2 86 17 85 44Q84 82 45 85C20 86 2 65 3 43Q5 9 40 3" opacity=".8"/>
+<path opacity=".4" d="M4 35Q13 1 50 3 12 4 4 41M85 47Q80 83 40 86 79 80 85 47"/>
+<circle cx="44" cy="44" r="37" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="1 3.843" opacity=".46"/>
+<g class="needle">
+<path d="M5 44l9-2-2 3zm78 0-9 2 2-3zM44 83l-3-10 3 2 3-2z"/>
+<path class="north" d="M44 1L37 15l7-3 7 3z"/>
+<path d="M44 5l-1 6-3 1z" fill="#fff" opacity=".65"/>
+</g>
+<circle class="hub" cx="44" cy="44" r="24" fill="none" stroke="currentColor" stroke-width=".9" opacity=".55"/>
+<path class="tilt-arrows" d="M37 27l7-7 7 7-7-3.5zM37 61l7 7 7-7-7 3.5z"/>
+<g class="hills">
+<path opacity=".24" d="M22 51l14-17 5 5 7-9 9 12 3-2 7 11-22-2z"/>
+<path d="M22 52l11-13 3 4 8-14 8 13 3-5 11 15-12-10-3 5-7-12-8 13-3-5z"/>
+<path opacity=".65" d="M31 51l13-13 8 13-8-8-5 6 1-3zM47 36l8 13 6 2-6-4-3 1z"/>
+</g>
+<path opacity=".65" d="M26 53q16-2 36 0l-24 1 7-1zM34 56l22-1-8 2z"/>
+</svg><span id="compassHint" aria-hidden="true"><span class="tilt-tip">Наклон — тяните горы ↕</span><span class="turn-tip">Поворот — тяните за обод</span><small>Клик — север наверх</small></span></button>
+
+<button id="theme" aria-label="Тёмная тема" aria-pressed="false" title="Светлая или тёмная тема">☾</button><div class="seg" role="group" aria-label="Ракурс"><button id="flat" aria-pressed="false">Сверху</button><button id="vol" aria-pressed="true">Объём</button></div><button class="map-key reset" aria-label="Вся карта" onclick="go('')"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5"/></svg></button><button class="map-key minus" aria-label="Отдалить" onclick="zoom(.8)">−</button><button class="map-key plus" aria-label="Приблизить" onclick="zoom(1.25)">+</button></nav>
+<script>function w(){const v=document.getElementById("view");return v?v.clientWidth:innerWidth}function h(){const v=document.getElementById("view");return v?v.clientHeight:innerHeight}</script><script src="places.js?v=20261224geo"></script><script>const $=id=>document.getElementById(id)</script><script src="terrain-data.js?v=20261217s"></script><script src="Арт/paint-inline.js?v=20261217s"></script><script src="terrain.js?v=20261217s"></script><script src="Арт/objects.js?v=20261217s"></script><script src="three.min.js?v=20261217s"></script><script src="Арт/trees-inline.js"></script><script src="Арт/hidden-inline.js?v=20261224d"></script><script src="Арт/landmarks-inline.js"></script><script src="Арт/tagong.js?v=20261224lore"></script><script src="Арт/architecture.js?v=20261212inlay"></script><script src="Арт/leshan.js?v=20261212relief"></script><script src="Арт/dragon-inline.js?v=1"></script><script src="Арт/waterscapes.js?v=20261212rise"></script><script>// Хайлоугоу. Вершины заданы в долях ширины миниатюры, Z — вверх.
+function hailuoGlacier(T,palette,ground,painting,reveal){
+ // Находим направление спуска на всём протяжении языка, сглаживая локальные ступеньки ЦМР.
+ let bearing=0,largestDrop=-Infinity
+ for(let i=0;i<32;i++){
+  const angle=i*Math.PI/16,dx=Math.cos(angle),dy=Math.sin(angle)
+  let drop=0
+  for(const r of [.22,.35,.47])drop+=ground(-r*dx,-r*dy)-ground(r*dx,r*dy)
+  if(drop>largestDrop){largestDrop=drop;bearing=angle}
+ }
+ const dx=Math.cos(bearing),dy=Math.sin(bearing)
+ const pos=[],tiles=[],crevasses=[],faces=[]
+ const rows=52,cols=26
+ function vertex(x,y,z,u,v,shade){
+  pos.push(x,y,z);tiles.push(u,v);crevasses.push(shade)
+  return crevasses.length-1
+ }
+ for(let row=0;row<=rows;row++){
+  const t=row/rows
+  const bend=.072*Math.sin(2*Math.PI*t-.43)
+  const width=.12+.15*Math.sin(Math.PI*t)+.047*Math.cos(t*9.)
+  for(let col=0;col<=cols;col++){
+   const u=col/cols*2-1,belly=1-u*u
+   const along=t-.5+.13*t**4*belly
+   const cross=bend+u*width*(1+.07*Math.sin(t*21.+u*2))
+   const x=along*dx-cross*dy,y=along*dy+cross*dx
+   // Дугообразные поперечные расселины в геометрии, самые глубокие на перегибе ледопада.
+   const phase=7.6*t+.66*u*u+.18*Math.sin(u*6.+t*9.)
+   const split=Math.pow(.5+.5*Math.cos(2*Math.PI*phase),5)
+   const ridge=.5+.5*Math.sin(19*u+2*Math.sin(t*8.))
+   const ice=.048+belly*(.093+.084*(1-t)+.048*ridge)-.061*split*(.32+.68*belly)
+   vertex(x,y,ground(x,y)+ice,.16+.67*col/cols,.18+.57*(1-t),split)
+   if(row&&col){
+    const d=row*(cols+1)+col,a=d-cols-2
+    faces.push(a,a+cols+1,d,a,d,a+1)
+   }
+  }
+ }
+ // Неровный обрыв у языка и борта уходят под поверхность горы.
+ const boundary=[]
+ for(let c=0;c<=cols;c++)boundary.push(c)
+ for(let r=1;r<=rows;r++)boundary.push(r*(cols+1)+cols)
+ for(let c=cols-1;c>=0;c--)boundary.push(rows*(cols+1)+c)
+ for(let r=rows-1;r>0;r--)boundary.push(r*(cols+1))
+ const foot=boundary.map(k=>{
+  const x=pos[3*k],y=pos[3*k+1]
+  return vertex(x,y,ground(x,y)-.036,tiles[2*k],tiles[2*k+1]-.08,.78)
+ })
+ boundary.forEach((a,i)=>{
+  const j=(i+1)%boundary.length,b=boundary[j]
+  faces.push(a,b,foot[j],a,foot[j],foot[i])
+ })
+ const geometry=new T.BufferGeometry()
+ for(const [name,data,size] of [['position',pos,3],['uv',tiles,2],['crack',crevasses,1]]){
+  geometry.setAttribute(name,new T.Float32BufferAttribute(data,size))
+ }
+ geometry.setIndex(faces);geometry.computeVertexNormals()
+ const material=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:true,
+  uniforms:{...palette,painting:{value:painting},reveal},
+  vertexShader:`attribute float crack;varying float split;varying vec3 slope;varying vec2 tile;
+   void main(){tile=uv;split=crack;slope=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D painting;uniform vec3 uRock,uWash,uPaper,uRiver;uniform float uDark,reveal;
+   varying float split;varying vec3 slope;varying vec2 tile;
+   void main(){
+    vec4 brush=texture2D(painting,tile);
+    float ink=mix(.63,brush.g,brush.a);
+    float light=dot(normalize(slope),normalize(vec3(-.48,-.31,.82)));
+    float snow=clamp(.19+.57*ink+.23*light-.48*split,.04,.94);
+    vec3 tone=mix(mix(uRock,uRiver,.38),mix(uWash,uPaper,.82),snow);
+    tone=mix(tone,tone*vec3(.21,.32,.41)+vec3(.014,.028,.041),uDark);
+    gl_FragColor=vec4(tone,reveal);
+    #include <colorspace_fragment>
+   }`})
+ material.forceSinglePass=true
+ return new T.Mesh(geometry,material)
+}
+</script><script>// Художественные профили горных массивов. Основание каждого следует сетке рельефа.
+function mountainPeaks(T,id,palette,ground,painting){
+ const profiles={
+  gongga:[
+   {x:-.22,y:.01,h:.28,rx:.34,ry:.20,turn:-.32},
+   {x:.045,y:.09,h:.77,rx:.37,ry:.34,turn:.61},
+   {x:.27,y:-.09,h:.25,rx:.23,ry:.22,turn:.86}
+  ],
+  siguniang:[
+   {x:-.38,y:-.13,h:.34,rx:.20,ry:.23,turn:-.47},
+   {x:-.15,y:.09,h:.41,rx:.20,ry:.26,turn:.74},
+   {x:.11,y:-.06,h:.48,rx:.21,ry:.23,turn:-.27},
+   {x:.33,y:.17,h:.62,rx:.21,ry:.25,turn:1.04}
+  ],
+  yading:[
+   {x:-.27,y:-.09,h:.38,rx:.28,ry:.26,turn:-.55},
+   {x:.02,y:.20,h:.54,rx:.31,ry:.27,turn:.24},
+   {x:.29,y:-.08,h:.40,rx:.23,ry:.34,turn:1.04}
+  ]
+ }
+ const peaks=profiles[id]
+ for(const p of peaks)p.base=ground(p.x,p.y)
+ const positions=[],tiles=[],snows=[],faces=[],nx=64,ny=48
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+  const u=i/nx,v=j/ny,x=(u-.5)*1.24,y=(v-.5)*1.08
+  const bed=ground(x,y)
+  const foot=Math.max(0,1-(x/.61)**2-(y/.53)**2)
+  let height=bed-.025+.12*foot,snow=0
+  for(const p of peaks){
+   const X=x-p.x,Y=y-p.y
+   const a=(X*Math.cos(p.turn)+Y*Math.sin(p.turn))/p.rx
+   const b=(-X*Math.sin(p.turn)+Y*Math.cos(p.turn))/p.ry
+   const r=Math.hypot(a,b),angle=Math.atan2(b,a)
+   const ridge=r*(1+.15*Math.cos(angle*3.)+.08*Math.sin(angle*5.+r*5.))
+   const rise=Math.max(0,1-ridge)
+   if(!rise)continue
+   const z=p.base+p.h*rise+.026*Math.sin(b*13.+a*5.)*r*rise
+   if(z>height){height=z;snow=Math.min(1,Math.max(0,(rise-.30)*1.85+.11*Math.cos(angle*4.)))}
+  }
+  positions.push(x,y,height);tiles.push(u,v);snows.push(snow)
+  if(i&&j){const d=j*(nx+1)+i,a=d-nx-2;faces.push(a,a+1,d,a,d,d-1)}
+ }
+ const geo=new T.BufferGeometry()
+ for(const [name,arr,size] of [['position',positions,3],['uv',tiles,2],['snow',snows,1]])geo.setAttribute(name,new T.Float32BufferAttribute(arr,size))
+ geo.setIndex(faces);geo.computeVertexNormals()
+ const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...palette,painting:{value:painting}},
+  vertexShader:`attribute float snow;varying float cap;varying vec3 slope;varying vec2 tile;
+   void main(){tile=uv;cap=snow;slope=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D painting;uniform vec3 uRock,uWash,uPaper,uInk;uniform float uWeather,uReach,uWeatherTime,uDark;
+   varying float cap;varying vec3 slope;varying vec2 tile;
+   void main(){
+    vec4 brush=texture2D(painting,.18+tile*.65);float grain=mix(.56,brush.g,brush.a);
+    vec3 n=normalize(slope);float lit=dot(n,normalize(vec3(-.44,-.38,.81)));
+    float cover=smoothstep(.15,.80,cap+.31*(grain-.50)+.14*n.z);
+    vec3 rock=mix(uRock,uWash,clamp(.19+.38*lit+.25*grain,0.,1.));
+    vec3 frost=mix(uWash,uPaper,clamp(.52+.33*lit+.16*grain,0.,1.));
+    vec3 c=mix(rock,frost,cover);
+    c=mix(c,c*vec3(.22,.32,.43)+vec3(.012,.021,.033),uDark);
+    if(${id==='yading'?'uWeather==13.':'false'}){
+     float light=.55+.45*cos(uWeatherTime*1.35-tile.x*6.-tile.y*2.);
+     c=mix(c,mix(uPaper,vec3(.56,.68,.74),uDark),cover*uReach*(.22+.56*light));
+    }
+    gl_FragColor=vec4(c,1.);
+    #include <colorspace_fragment>
+   }`})
+ return new T.Mesh(geo,material)
+}
+</script><script src="Арт/landmarks.js?v=20261212massifs"></script><script src="Арт/valley.js?v=20261212cleanup"></script><script>// Orthographic orbit. World X east, Y north, Z elevation. Geographic and DOM layers use the same camera.
+// Один фронт ветра деформирует кроны, полотнища и сухую траву по ходу долины.
+const tagongWindGLSL=`
+ uniform float uWeatherTime;
+ float gustAt(vec2 offset){
+  float t=mod(uWeatherTime-dot(offset,vec2(.91,.42))*19.+.65,4.2);
+  return smoothstep(.02,.85,t)*(1.-smoothstep(1.05,2.4,t));
+ }`
+let azimuth=0,world3D=null
+const elevation=(u,v)=>heightAt(u,v)*.00057
+const planeProject=project
+const paint2D=paintTerrain,project2D=project
+let rescuing=false
+function fallbackFlat(){
+ if(!world3D||rescuing)return
+ rescuing=true
+ world3D=null;const el=$('globe');el.hidden=true
+ $('land').style.display='';document.documentElement.classList.add('flat')
+ paintTerrain=paint2D;project=project2D;previousTilt=-1;azimuth=0
+ if(typeof draw==='function')draw()
+ rescuing=false
+}
+function setup(){
+ const el=$('globe'),T=window.THREE
+ if(!T||!el.getContext('webgl2',{alpha:true,antialias:true}))return
+ const renderer=new T.WebGLRenderer({canvas:el,alpha:true,antialias:true})
+ // Если шейдер не собрался или контекст потерян — не чёрный экран, а плоская карта.
+ renderer.debug.onShaderError=()=>{console.warn('terrain shader failed');fallbackFlat()}
+ el.addEventListener('webglcontextlost',e=>{e.preventDefault();fallbackFlat()})
+ art.addEventListener('error',()=>fallbackFlat())
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,8)
+ // За пределами географической основы высота плавно сходит к листу.
+ const EXT=3
+ const bounded=x=>Math.max(0,Math.min(1,x))
+ const mesh=new T.PlaneGeometry(EXT,EXT,660,660),pos=mesh.attributes.position
+ for(let i=0;i<pos.count;i++){
+  const u=pos.getX(i)/EXT+.5,v=.5-pos.getY(i)/EXT
+  const cu=(u-.5)*EXT+.5,cv=(v-.5)*EXT+.5
+  const outside=Math.hypot(cu-bounded(cu),cv-bounded(cv))
+  const f=bounded(outside/.075)
+  pos.setZ(i,elevation(bounded(cu),bounded(cv))*(1-f*f*(3-2*f)))
+ }
+ mesh.computeVertexNormals()
+ const tex=new T.Texture(art);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+ tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;tex.repeat.set(EXT,EXT);tex.offset.set(-(EXT-1)/2,-(EXT-1)/2)
+ if(art.complete)tex.needsUpdate=true
+ const uniforms={uFlow:{value:0},uEdge:{value:new T.Color(0xfbf2df)},uTint:{value:new T.Color(1,1,1)}}
+ // Бесшовное зерно для рваного края туши, неподвижное относительно листа.
+ const fibers=new Uint8Array(256*256)
+ let seed=6841
+ for(let i=0;i<fibers.length;i++)fibers[i]=(seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>24
+ const paperNoise=new T.DataTexture(fibers,256,256,T.RedFormat)
+ paperNoise.wrapS=paperNoise.wrapT=T.RepeatWrapping
+ paperNoise.minFilter=paperNoise.magFilter=T.LinearFilter;paperNoise.needsUpdate=true
+ uniforms.uFibers={value:paperNoise}
+ const colors=['uInk','uRock','uWash','uPaper','uAccent','uRiver']
+ const styles={
+  "base": ["#192528", "#576866", "#afbeb0", "#fcf6e8", "#9f3628", "#487773", 0.17],
+  "tears": ["#0e111a", "#273248", "#687887", "#c4ccd0", "#922e23", "#3f5765", 0.47],
+  "jiuzhaigou": ["#173032", "#23766f", "#a3d8c4", "#fff7db", "#c68233", "#2faaa3", 0.14],
+  "emei": ["#1e2c29", "#49634e", "#a3b18a", "#fff1c8", "#c79945", "#5d8979", 0.38],
+  "chengdu": ["#302832", "#805550", "#c2a59c", "#f9f3ea", "#b13c2a", "#759e99", 0.15],
+  "kangding": ["#1b2634", "#415875", "#9baebb", "#f5f3ed", "#ad6858", "#477f88", 0.19],
+  "sanxingdui": ["#202c2b", "#536c60", "#abc1ad", "#f5f1e9", "#976a48", "#537c72", 0.29],
+  "huanglong": ["#163836", "#357468", "#a0d2b7", "#f8f6e8", "#bb8550", "#39a9a1", 0.13],
+  "siguniang": ["#1e2b3c", "#516687", "#a6bbc9", "#f8fafb", "#8b93af", "#6294ac", 0.21],
+  "gongga": ["#192437", "#384b69", "#91a8bd", "#f1f5fa", "#8c98ab", "#547693", 0.31],
+  "tagong": ["#28293b", "#505e7b", "#a4b4a1", "#f8f5ed", "#aa4838", "#708999", 0.16],
+  "yading": ["#152b3b", "#385b78", "#97bfbe", "#f3f9f6", "#6a9c92", "#319b97", 0.15],
+  "hailuo": ["#21323a", "#496975", "#a0c3ca", "#f3f8f6", "#7aa7b0", "#579fa7", 0.32],
+  "leshan": ["#193236", "#306971", "#a0cdc0", "#faf5f1", "#c47860", "#64afa6", 0.21],
+  "zigong": ["#272633", "#626979", "#b9c3c6", "#f6efeb", "#a44638", "#9d302e", 0.24],
+  "qingcheng": ["#2b3949", "#5289a1", "#add8d6", "#fff4f3", "#ce7977", "#529cae", 0.19],
+  "emeiPanorama": ["#382627", "#895045", "#d4a08c", "#fff2e9", "#d95232", "#98685f", 0.25]
+}
+ colors.forEach((key,i)=>uniforms[key]={value:new T.Color(styles.base[i])})
+ uniforms.uDawn={value:0};uniforms.uTwilight={value:0};
+ uniforms.uDark={value:0};uniforms.uWarm={value:0};uniforms.uHaze={value:styles.base[6]}
+ const weatherKinds={zigong:1,leshan:2,jiuzhaigou:3,kangding:11,huanglong:4,
+  gongga:5,siguniang:5,yading:13,tears:6,hailuo:7,qingcheng:14,
+  tagong:8,emei:9,sanxingdui:10,chengdu:12}
+ uniforms.uWeatherTime={value:0};uniforms.uWeather={value:0};uniforms.uSite={value:new T.Vector3()};uniforms.uReach={value:0}
+ const weatherSources={arrival:null,hover:null}
+ let weatherStart=0,weatherId=null
+ function weather(source,id){
+  weatherSources[source]=id
+  const next=weatherSources.hover||weatherSources.arrival
+  if(next===weatherId)return
+  weatherId=next;weatherStart=performance.now()
+  const anchor=next&&valley.anchor(next)
+  uniforms.uWeather.value=anchor?weatherKinds[next]:0
+  if(anchor)uniforms.uSite.value.set(anchor[0],1-anchor[1],anchor[2])
+  render()
+ }
+ let raf=0
+ function grade(id){
+  if(document.body.dataset.layout!=='moon'&&!['tears','jiuzhaigou','emei'].includes(id))id=null
+  const target=id==="emei"&&document.body.dataset.layout==="moon"?styles.emeiPanorama:styles[id]||styles.base,src=colors.map(k=>uniforms[k].value.clone()),dst=target.slice(0,6).map(c=>new T.Color(c))
+  const fog=uniforms.uHaze.value,warm=uniforms.uWarm.value,amount=id==='jiuzhaigou'?.65:id==='emei'?.39:id&&id!=='tears'?.32:0
+  const start=performance.now();cancelAnimationFrame(raf)
+  function step(now){
+   let f=Math.min(1,Math.max(0,(now-start)/700));f=f*f*(3-2*f)
+   colors.forEach((k,i)=>uniforms[k].value.copy(src[i]).lerp(dst[i],f))
+   uniforms.uHaze.value=fog+(target[6]-fog)*f;uniforms.uWarm.value=warm+(amount-warm)*f
+   if(world3D)render()
+   if(f<1)raf=requestAnimationFrame(step)
+  }
+  raf=requestAnimationFrame(step)
+ }
+ const mat=new T.MeshStandardMaterial({map:tex,roughness:1,side:T.DoubleSide,transparent:true})
+ mat.onBeforeCompile=shader=>{Object.assign(shader.uniforms,uniforms)
+  shader.vertexShader='varying float vHeight;varying vec2 vGeoUv;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vHeight=position.z;vGeoUv=uv;')
+  shader.fragmentShader=tagongWindGLSL+'\nvarying float vHeight;varying vec2 vGeoUv;uniform float uFlow,uDark,uWarm,uHaze,uDawn,uTwilight,uWeather,uReach;uniform vec3 uSite;uniform vec3 uInk,uRock,uWash,uPaper,uAccent,uRiver;\n'+shader.fragmentShader
+  shader.uniforms.uTint=uniforms.uTint
+  shader.fragmentShader='uniform sampler2D uFibers;uniform vec3 uEdge;uniform vec3 uTint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  vec2 edge=min(vGeoUv,1.-vGeoUv);
+  float mask=smoothstep(.0,.20,edge.x)*smoothstep(.0,.24,edge.y);
+  // Value from albedo plus restrained, dynamic lighting. No baked sun.
+  float luminosity = dot(diffuseColor.rgb,vec3(.24,.66,.10));
+  float lit = dot(outgoingLight,vec3(.24,.66,.10));
+  float value = clamp(.68*luminosity+.32*lit+.055,0.,1.);
+  vec3 tone = mix(uInk,uRock,smoothstep(.02,.30,value));
+  tone = mix(tone,uWash,smoothstep(.27,.56,value));
+  tone = mix(tone,uPaper,smoothstep(.51,.89,value));
+  float waterInk=smoothstep(.038,.148,diffuseColor.g-diffuseColor.r);
+  float wave=sin(vGeoUv.y*1160.+vGeoUv.x*390.+uFlow*3.4+sin(vGeoUv.x*240.)*2.);
+  float glint=pow(max(0.,wave),5.);
+  tone=mix(tone,mix(uRiver,uPaper,.46*glint),waterInk*.88);
+  float autumn=smoothstep(.40,.59,value)*(1.-smoothstep(.59,.78,value));
+  float pool=sin(vMapUv.x*94.+sin(vMapUv.y*137.))*sin(vMapUv.y*57.+vMapUv.x*22.);
+  tone=mix(tone,uAccent,autumn*smoothstep(.32,.93,pool)*uWarm);
+  float low=1.-smoothstep(.011,.081,vHeight);
+  float veil=low*(.69+.27*sin(vMapUv.y*109.+3.*pool+sin(vMapUv.x*23.)));
+  tone=mix(tone,uPaper,veil*uHaze*(1.-waterInk));
+  // По мере сумерек впадины заполняются тушью, на рассвете проступает сухая кисть.
+  float dusk=uTwilight-uDawn;
+  float fiber=texture2D(uFibers,vMapUv*vec2(4.,15.)).r;
+  float dry=smoothstep(.22,.82,luminosity)*(.72+.28*fiber);
+  float shade=clamp(uDark+dusk*(.42*low-.16*(1.-low))-
+    uDawn*(.38*dry-.17*(1.-dry)),0.,1.);
+  tone=mix(tone,uWash,.13*dusk*low);
+  tone+=uDawn*(fiber-.48)*.09*dry;
+  outgoingLight=mix(tone,vec3(.009,.015,.022)+tone*vec3(.146,.194,.245),shade);
+  if(uWeather>.5 && uReach>0.){
+   vec2 local=vMapUv-uSite.xy;
+   float wet=smoothstep(.011,.09,diffuseColor.g-diffuseColor.r);
+   float noise=texture2D(uFibers,vMapUv*3.).r;
+   float spread=1.-smoothstep(.012,.065,length(local*vec2(.91,1.))+.004*(noise-.5));
+   float strength=uReach*spread;
+   float detail=.65+.35*value;
+   if(uWeather<4.5 || uWeather==11.){
+    // Маска снимается с пигмента исходного русла в тех же UV, что и живопись.
+    float pulse=.5+.5*sin(local.y*460.+local.x*145.+uFlow*1.6+noise*.85);
+    vec3 dye=uWeather<1.5?mix(vec3(.32,.008,.021),vec3(.86,.033,.055),pulse):
+     uWeather<2.5?mix(vec3(.014,.047,.061),vec3(.48,.61,.58),pow(pulse,8.)):
+     (uWeather<3.5||uWeather==11.)?mix(vec3(.035,.18,.20),vec3(.32,.54,.48),pow(pulse,3.)):
+     mix(vec3(.20,.15,.057),vec3(.52,.43,.20),pulse);
+    if(uWeather==2.){
+     float fork=local.x*380.+abs(local.y*220.+sin(local.x*73.));
+     float crest=.5+.5*cos(fork-uWeatherTime*2.7+noise*.9);
+     dye=mix(vec3(.020,.085,.103),vec3(.69,.78,.72),pow(crest,5.));
+    }
+    outgoingLight=mix(outgoingLight,dye*detail*mix(1.,.73,shade),strength*wet*.97);
+   }else if(uWeather<5.5){
+    float ledge=smoothstep(.16,.72,value+.12*noise);
+    outgoingLight=mix(outgoingLight,mix(vec3(.80,.86,.82),vec3(.29,.37,.42),shade),strength*ledge*.66);
+   }else if(uWeather<6.5){
+    outgoingLight*=1.-strength*(.12+.19*(1.-value));
+   }else if(uWeather==8.){
+    float grass=.5+.5*sin(local.y*610.-local.x*290.+noise*3.);
+    outgoingLight=mix(outgoingLight,mix(uRock,uPaper,.40),strength*gustAt(local)*(.16+.32*grass)*(1.-wet));
+   }else if(uWeather==12.){
+    float flicker=.5+.5*cos(local.y*1380.+local.x*690.+noise*3.-uWeatherTime*2.7);
+    float gleam=strength*wet*(.36+.63*pow(flicker,3.));
+    outgoingLight=mix(outgoingLight,mix(vec3(.74,.59,.32),vec3(.62,.72,.56),shade),gleam);
+   }else if(uWeather==13.){
+    float snow=smoothstep(.35,.76,value+.09*noise);
+    outgoingLight=mix(outgoingLight,mix(uPaper,vec3(.42,.52,.57),shade),strength*snow*.67);
+   }else if(uWeather<9.5){
+    float bank=.5+.5*sin(local.y*226.+3.*sin(local.x*102.+uFlow*.23)+noise*.7);
+    float mist=strength*(.17+.42*bank)*(1.-smoothstep(.009,.058,vHeight-uSite.z));
+    outgoingLight=mix(outgoingLight,mix(uPaper,vec3(.26,.32,.34),shade),mist);
+
+   }
+  }
+  vec2 q=vMapUv;
+  vec2 border=min(q,1.-q);
+  float nearEdge=min(border.x,border.y);
+  if(nearEdge<.13+uDark*.045){
+    vec2 p=q*vec2(.058,.112);
+    float cloud=.52*texture2D(uFibers,p).r+.30*texture2D(uFibers,p*2.7).r+.18*texture2D(uFibers,p*7.9).r;
+    float fiber=texture2D(uFibers,q*6.31).r-.5;
+    float wash=smoothstep(.001,.054+cloud*.072,nearEdge);
+    // В сумерках края листа продолжают светлые долины, без тёмной рамки.
+    float softEdge=nearEdge+.057*(cloud-.5);
+    wash=mix(wash,smoothstep(-.032,.145,softEdge),uDark);
+    vec3 sheet=mix(uPaper,vec3(.126,.157,.181),uDark);
+    float grain=(cloud-.5)*.11+fiber*.028;
+    vec3 haze=mix(sheet,mix(uWash,vec3(.071,.102,.127),uDark),.28*smoothstep(.36,.88,cloud));
+    outgoingLight=mix(haze*(1.+grain),outgoingLight,wash);
+  }
+  diffuseColor.a *= mask;
+  #include <opaque_fragment>`)}
+ const mountain=new T.Mesh(mesh,mat)
+ // Драматичный свет: низкое тёплое солнце и холодная заливка дают объём.
+ const amb=new T.AmbientLight(0xb9c9d6,.85)
+ const sun=new T.DirectionalLight(0xfff0d6,2.35);sun.position.set(-.75,.35,.95)
+ const fill=new T.DirectionalLight(0xa9c4e0,.45);fill.position.set(.6,.55,-.4)
+ scene.add(mountain,amb,sun,fill)
+ const vec=new T.Vector3(),look=new T.Vector3(0,0,.033)
+ const valley=addValley(T,scene,mesh,uniforms,render)
+ let lastSize=''
+ function render(){
+  if(typeof size!=='function'||typeof origin!=='function')return
+  const W=w(),H=h(),D=size()*scale,[ox,oy]=origin(),cx=x+(ox+size()/2)*scale,cy=y+(oy+size()/2)*scale
+  const hash=W+'x'+H
+  if(hash!==lastSize){renderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio));renderer.setSize(W,H,false);lastSize=hash}
+  const a=tilt*Math.PI/180,r=azimuth*Math.PI/180
+  camera.position.set(2*Math.sin(a)*Math.sin(r),-2*Math.sin(a)*Math.cos(r),.033+2*Math.cos(a))
+  camera.up.set(-Math.cos(a)*Math.sin(r),Math.cos(a)*Math.cos(r),Math.sin(a))
+  camera.lookAt(look);camera.left=-cx/D;camera.right=(W-cx)/D;camera.top=cy/D;camera.bottom=(cy-H)/D
+  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  const main=!document.body.hasAttribute('data-dream')&&document.body.dataset.layout!=='moon'
+  uniforms.uWeatherTime.value=motion.matches?.65:(performance.now()-weatherStart)/1000
+  uniforms.uReach.value=weatherId&&main?(motion.matches?1:Math.min(1,(performance.now()-weatherStart)/(weatherId==='jiuzhaigou'?3000:610))):0
+  valley(a,camera)
+  uniforms.uFlow.lastDraw=performance.now()
+  renderer.render(scene,camera)
+ }
+ function screen(u,v,z=elevation(u,v)){
+  vec.set(u-.5,.5-v,z).project(camera)
+  return [(1+vec.x)*w()/2,(1-vec.y)*h()/2]
+ }
+ const nightSky=new T.Color(0x2b3a4a),daySky=amb.color.clone()
+ const nightSun=new T.Color(0x9fb4cc),daySun=sun.color.clone()
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ let themeFrame=0
+ function setNight(on,animate=false){
+  cancelAnimationFrame(themeFrame)
+  const from=uniforms.uDark.value,target=Number(on),start=performance.now()
+  const reduced=motion.matches
+  const duration=animate?(reduced?320:on?1350:1650)*Math.abs(target-from):0
+  const initialDawn=uniforms.uDawn.value
+  function step(now){
+   const f=duration?Math.min(1,(now-start)/duration):1
+   const eased=f*f*(3-2*f),phase=from+(target-from)*eased
+   const pulse=4*phase*(1-phase)
+   uniforms.uDark.value=phase
+   uniforms.uTwilight.value=reduced?0:pulse
+   uniforms.uDawn.value=reduced?0:on?initialDawn*(1-eased):pulse*Math.min(1,initialDawn+f*6)
+   amb.intensity=.85-.35*phase;amb.color.copy(daySky).lerp(nightSky,phase)
+   sun.intensity=2.35-.85*phase;sun.color.copy(daySun).lerp(nightSun,phase)
+   fill.intensity=.45-.10*phase
+   if(world3D)render()
+   if(f<1)themeFrame=requestAnimationFrame(step)
+  }
+  step(start)
+ }
+ world3D={render,screen,grade,weather,anchor:valley.anchor,clearance:valley.clearance,detailHit:valley.hit,hollows:valley.hollows,setNight}
+ const show=()=>{$('land').style.display='none';el.hidden=false;requestAnimationFrame(()=>{if(typeof size==='function'&&typeof draw==='function')render()})}
+ art.addEventListener('load',()=>{tex.needsUpdate=true;show()})
+ if(art.complete&&art.naturalWidth)show()   // если фактура ещё не пришла, оставляем бумагу, а не чёрный кусок
+ previousTilt=tilt
+}
+try{setup()}catch(error){console.warn(error);world3D=null}
+if(world3D){
+ art.onload=()=>{}
+ project=(u,v,t=tilt)=>{
+  const a=t*Math.PI/180,r=azimuth*Math.PI/180,dx=u-.5,dy=v-.5
+  return [.5+dx*Math.cos(r)-dy*Math.sin(r),.5+(dx*Math.sin(r)+dy*Math.cos(r))*Math.cos(a)-Math.sin(a)*(elevation(u,v)-.033)]
+ }
+ paintTerrain=()=>{world3D.render();previousTilt=tilt}
+}else{document.documentElement.classList.add('flat')}
+</script><script src="book.js?v=20261212unity"></script><script src="Арт/Знаки/знаки.js?v=20261217s"></script><script src="Арт/visions.js?v=20261212stroke"></script><script src="search-terms.js?v=20261212unity"></script><script src="search.js?v=20261212seal"></script><script src="Арт/people.js"></script><script src="Арт/dream-data.js"></script><script src="Арт/dream-ink.js"></script><script src="Арт/dream-map.js"></script><script src="Арт/dreams.js?v=20261212unity"></script><script src="Арт/reader.js?v=20261212moon"></script><script src="Арт/mobile.js?v=20261212stroke"></script><script>if(location.hash)applyHash(false,undefined,true)</script><script src="Арт/фильм/film.js?v=20261212spirit"></script><script>if(location.search.startsWith("?test")){let a=document.createElement("script");a.src="test.js?v=20261212unity";document.body.append(a)}</script></html>

@@ -2,6 +2,11 @@ const dreams=(()=>{
  let restoreTarget=null,root,map,tabs,real='',lastDream='dream',snapshot,previous='',dialog
  const inDream=()=>document.body.hasAttribute('data-dream')
  function switchReal(pano){
+  if(!inDream()&&current>=0&&document.body.classList.contains('list')){
+   wantedLayout=pano?'moon':'scroll'
+   go('place/'+places[current][0]+(pano?'/panorama':''))
+   return
+  }
   if(!inDream()&&current>=0&&document.body.dataset.layout){
    document.querySelector('.vision-tools [data-layout="'+(pano?'moon':'scroll')+'"]').click()
    return
@@ -34,12 +39,15 @@ const dreams=(()=>{
   }
   new MutationObserver(update).observe(document.body,{attributes:true,attributeFilter:['data-dream','data-layout']});update()
   $('people').onclick=()=>go('people')
-  $('catalog').onclick=()=>go(inDream()?'dream/list':'list')
-  $('about').onclick=()=>go(inDream()?'dream':'chapter')
   $('atlasHome').onclick=()=>go(inDream()?'dream':'')
   document.querySelector('nav').addEventListener('click',e=>{
    const b=e.target.closest('button')
    if(!inDream()||!b)return
+   if(b.id==='compass'){
+    e.stopImmediatePropagation()
+    $(map.volume()?'flat':'vol').click()
+    return
+   }
    if(b.id!=='theme'){e.preventDefault();e.stopImmediatePropagation()}
    map.control(b);volume()
   },true)
@@ -51,32 +59,43 @@ const dreams=(()=>{
    const a=e.target.closest('.dreamArt')
    if(!a)return
    const img=dialog.querySelector('img')
-   img.src=a.firstChild.dataset.full||a.firstChild.src;img.alt=a.firstChild.alt;dialog.className='';dialog.showModal()
+   img.src=a.firstChild.src;img.alt=a.firstChild.alt;dialog.className='';dialog.showModal()
   })
  }
  function volume(){
+  if(inDream()){
+   compass.style.setProperty('--bearing','0deg')
+   compass.style.setProperty('--relief',map.volume()?'.85':'.34')
+  }
   $('flat').setAttribute('aria-pressed',String(!map.volume()))
   $('vol').setAttribute('aria-pressed',String(map.volume()))
  }
- const fullArt={"1": "1.webp", "10": "10.webp", "11": "11.webp", "12": "12.webp", "13": "13.webp", "14": "14.webp", "15": "15.webp", "16": "16.webp", "17": "17.webp", "18": "18.webp", "19": "19.webp", "2": "2.webp", "20": "20.webp", "21": "21.webp", "3": "3.webp", "4": "4.webp", "5": "5.webp", "6": "6.webp", "7": "7.webp", "8": "8.webp", "9": "9.webp"}
  function image(n,title,crop=false){
-  return '<button class="dreamArt'+(crop?' crop':'')+'" aria-label="Увеличить — '+title+'"><img data-full="Арт/Сны/'+fullArt[n]+'" src="Арт/Сны/'+(crop?fullArt[n]:n+'-preview.webp')+'" alt="'+title+'"></button>'
+  return '<button class="dreamArt'+(crop?' crop':'')+'" aria-label="Увеличить — '+title+'"><img src="Арт/Сны/'+n+'.webp" alt="'+title+'"></button>'
  }
  function portrait(p,file=p.portrait){
-  return '<img src="Арт/Персоны/'+(file||'empty.webp')+'" alt="'+p.title+'" onerror="this.onerror=null;this.src=&quot;Арт/Персоны/empty.webp&quot;">'
+  if(!file)return '<img class="missingPortrait" src="Арт/Персоны/silhouette.svg" alt="">'
+  return `<img src="Арт/Персоны/${file}" alt="${p.title}" onerror="this.onerror=null;this.classList.add('missingPortrait');this.src='Арт/Персоны/silhouette.svg'">`
  }
  function picture(p,file){
   return '<button class="dreamArt personArt" aria-label="Увеличить — '+p.title+'">'+portrait(p,file)+'</button>'
+ }
+ function peoplePage(p,home){
+  if(!p)return indexHeader('Персоны',home)+'<div class="portraits">'+atlasPeople.map(a=>'<a href="#people/'+a.id+'">'+portrait(a)+'<span>'+a.title+'</span></a>').join('')+'</div>'+sourceLink('Категория:Сычуань','Сычуань в Юнити')
+  return indexHeader(p.title,'people')+(p.byname?'<h3>'+p.byname+'</h3>':'')+(p.portrait?picture(p,p.portrait):'<div class="personArt placeholderArt">'+portrait(p)+'</div>')+'<article>'+p.body.replace('<h3>При встрече',p.second?picture(p,p.second)+'<h3>При встрече':'<h3>При встрече')+'</article>'+(p.wiki?sourceLink(p.wiki,p.wikiLabel||'Статья в Юнити'):'')
+ }
+ function dreamPage(){
+  return '<h1>Мир Снов</h1><p>'+dreamLegend+'</p>'+placesLink('dream/list')+'<figure class="dreamOriginal">'+image(1,'Карта Мира Снов')+'</figure><button class="source" onclick="this.previousElementSibling.querySelector(&quot;button&quot;).click()">Карта и легенда ↗</button>'
  }
  function route(kind,id){
   dialog.close()
   const was=inDream(),people=kind==='people',dream=kind==='dream'||people&&was
   const hash=location.hash.slice(1)
+  $('catalog').hash=dream?'dream/list':'list'
   if(!people&&!dream){
    if(was)wantedLayout='scroll'
    delete document.body.dataset.dream
-   $('about').textContent='О провинции'
-   real=hash.replace(/\/panorama$/,'');previous=hash
+   real=hash.replace(/^list\//,'place/').replace(/\/panorama$/,'');previous=hash
    return false
   }
   if(!was&&!previous.startsWith('people')){
@@ -84,24 +103,19 @@ const dreams=(()=>{
    if(current>=0)real='place/'+places[current][0]
   }
   if(dream)document.body.dataset.dream=''
-  $('about').textContent=dream?'О мире':'О провинции'
   const p=(people?atlasPeople:dreamPlaces).find(a=>a.id===id)
   const list=people?!p:id==='list'
   if(!people)lastDream=p?'dream/'+id:list?lastDream:'dream'
   stopFlight();current=-1;setView(list?'list':p?'detail':'');applyMood(null);setSide(manualSide||(people?490:390))
   const home=dream?lastDream:real
-  if(list){
-   const prefix='dream/'
-   panel.innerHTML=people?indexHeader('Персоны',home)+'<div class="portraits">'+atlasPeople.map(a=>'<a href="#people/'+a.id+'">'+portrait(a)+'<span>'+a.title+'</span></a>').join('')+'</div>':
-    indexHeader('Места',home)+dreamPlaces.map(a=>'<a class="entry" href="#'+prefix+a.id+'">'+a.title+'</a>').join('')
-  }else if(people){
-   panel.innerHTML=indexHeader(p.title,'people')+'<h3>'+p.byname+'</h3>'+picture(p,p.portrait)+'<article>'+p.body.replace('<h3>При встрече',p.second?picture(p,p.second)+'<h3>При встрече':'<h3>При встрече')+'</article><a class="source" target="_blank" rel="noopener" href="https://unity-wod-serial.ru/index.php/'+p.title.replaceAll(' ','_')+'">Статья в Юнити ↗</a>'
-  }else if(p){
+  if(people)panel.innerHTML=peoplePage(p,home)
+  else if(list)panel.innerHTML=placesPage(true,home)
+  else if(p){
    const i=dreamPlaces.indexOf(p),n=dreamPlaces.length
    placeSteps('dream/',dreamPlaces[(i+n-1)%n].id,dreamPlaces[(i+1)%n].id)
    panel.innerHTML=indexHeader(p.title,previous==='dream/list'?'dream/list':'dream')+'<p>'+p.html+'</p>'+p.photos.map(n=>image(n,p.title,n===1)).join('')
   }else{
-   panel.innerHTML='<h1>Мир Снов</h1><p>'+dreamLegend+'</p><figure class="dreamOriginal">'+image(1,'Карта Мира Снов')+'</figure><button class="source" onclick="this.previousElementSibling.querySelector(&quot;button&quot;).click()">Карта и легенда ↗</button>'
+   panel.innerHTML=dreamPage()
   }
   previous=hash;typo(panel);panel.scrollTop=0;focusHeading();announce(panel.querySelector('h1,h2').textContent)
   if(dream){map??=dreamMap(root);map.show(people?dreamPlaces.find(a=>'dream/'+a.id===lastDream):p);volume()}
@@ -119,5 +133,5 @@ const dreams=(()=>{
   }
   return true
  }
- return {init,route,key,restore}
+ return {init,route,key,restore,peoplePage,dreamPage}
 })()

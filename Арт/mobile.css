@@ -1,0 +1,132 @@
+#sheetHandle,#atlasDock,#miniToggle{display:none}
+body[data-sheet]{
+ --dock:calc(58px + env(safe-area-inset-bottom));
+ --peek:calc(var(--dock) + 72px);
+ --middle:max(calc(var(--dock) + 112px),42dvh);
+ --edge:max(10px,env(safe-area-inset-right));
+ --top:max(9px,env(safe-area-inset-top));
+ --sheet-size:var(--middle);
+ --map-end:var(--middle);
+ --rule:color-mix(in srgb,currentColor 16%,transparent);
+}
+body[data-sheet=peek], body[data-sheet]:has(.pulling.down){--sheet-size:var(--peek);--map-end:var(--peek)}
+body[data-sheet=full]{--sheet-size:calc(100dvh - max(12px,env(safe-area-inset-top)))}
+body[data-sheet] #split,body[data-sheet] aside :is(header,footer),body[data-sheet] aside::before,body[data-sheet] aside::after{display:none!important}
+html body[data-sheet] aside:has(#sheetHandle){
+ position:fixed;inset:auto 0 0;z-index:12;display:flex;width:100%;height:var(--sheet-size);
+ max-height:none;padding:0;border:0;border-radius:20px 20px 0 0;overflow:hidden;
+ background:var(--map-base);color:var(--map-text);box-shadow:0 -4px 20px #23170526;
+ transition:height .25s cubic-bezier(.2,.7,.25,1)
+}
+html body[data-sheet] aside.pulling:has(#sheetHandle){transition:none;user-select:none}
+body[data-sheet] #sheetHandle{display:grid;place-items:center;flex:none;width:100%;height:26px;padding:0;cursor:grab;touch-action:none}
+#sheetHandle::after{content:'';width:42px;height:4px;background:currentColor;opacity:.32;border-radius:4px}
+html body[data-sheet] aside #panel{
+ flex:1;min-height:0;max-height:none;width:100%;height:auto;margin:0;padding:0 max(18px,env(safe-area-inset-right)) 22px max(18px,env(safe-area-inset-left));
+ overflow:auto;overscroll-behavior:contain;color:inherit
+}
+body[data-sheet=peek]:not([data-page]) aside #panel{overflow:hidden!important}
+body[data-sheet] aside #panel h2.provinceHeading{font-size:21px;margin:20px 0 6px}
+body[data-sheet] aside #panel :is(h1,h2){font:normal clamp(25px,7vw,32px)/1.16 var(--serif);margin:2px 0 12px;letter-spacing:-.02em}
+body[data-sheet] #panel:has(.step) h2{padding-right:88px;min-height:38px}
+body[data-sheet] #panel{position:relative}
+body[data-sheet] #panel .step{position:absolute;top:0;right:14px;width:44px;height:44px;color:var(--action);display:flex;font-size:0;padding:0}
+body[data-sheet] #panel .step:has(+.step){right:58px}
+html body[data-sheet] #panel .back{display:none}
+body.list[data-sheet]:not([data-sheet=peek]) #panel:has(>a.entry) > .back{
+ display:block;position:static;margin:0;height:44px;background:none;color:var(--action)
+}
+body[data-sheet] #panel .filmPreview{width:100%;max-width:100%;height:clamp(72px,12dvh,118px);background-size:cover}
+body[data-sheet] #sheetHandle{color:inherit}
+body[data-sheet=peek]:not([data-page]) aside #panel :is(h1,h2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:21px;line-height:38px}
+body[data-sheet] #atlasDock{
+ display:grid;grid-template-columns:repeat(3,1fr);height:var(--dock);flex:none;
+ border-top:1px solid var(--rule);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+}
+#atlasDock button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font:13px/1.1 var(--serif);padding:0;color:inherit}
+#atlasDock svg{width:26px;height:26px;fill:currentColor}
+#atlasDock button[aria-current=page],#atlasDock button:active{color:var(--action)}
+body[data-sheet] #dreamMap .dreamPin span{max-width:118px;padding:2px 5px;font-size:12px;line-height:1.08}
+html body[data-sheet]:not([data-layout=moon]):has(#sheetHandle) #view,html body[data-sheet][data-layout=moon] .painted-scroll{
+ display:block;position:fixed;inset:0 0 calc(var(--map-end) - 16px);width:auto;height:auto;pointer-events:auto;touch-action:none
+}
+html body[data-sheet] .vision-tools.atlasModes{display:flex;inset:var(--top) auto auto 50%;transform:translateX(-50%);width:max-content}
+html body[data-sheet] .vision-tools.atlasModes div{width:min(275px,calc(100vw - 134px))}
+html body[data-sheet] .atlasModes div button{font-size:clamp(11px,3.55vw,15px);height:44px;padding:0;white-space:nowrap}
+html body[data-sheet]:not([data-layout=moon]) nav{
+ display:flex;position:fixed;inset:var(--top) var(--edge) auto auto;width:44px;height:44px;transform:none;background:none;z-index:8
+}
+body[data-sheet] nav::before,body[data-sheet] nav .map-key::before{display:none}
+/* Контрастная кромка по контуру знаков, без плашек. */
+html body[data-sheet] nav :is(.map-key,[id=theme],[id=compass]){
+ position:fixed;inset:auto var(--edge) auto auto;transform:none;border:0;
+ background:none;color:var(--map-text);border-radius:0;width:44px;height:44px;
+ box-shadow:none;--rim:var(--map-base);
+ filter:drop-shadow(1px 0 var(--rim)) drop-shadow(-1px 0 var(--rim)) drop-shadow(0 1px var(--rim)) drop-shadow(0 -1px var(--rim)) drop-shadow(0 0 2px var(--rim))
+}
+html body[data-sheet] nav #theme{top:var(--top);color:var(--action)}
+body[data-sheet] nav{--rail:max(calc(var(--top) + 52px),calc((100dvh - var(--map-end)) / 2 - 70px))}
+html body[data-sheet] nav .plus{top:var(--rail)}
+html body[data-sheet] nav .minus{top:calc(var(--rail) + 44px)}
+html body[data-sheet] nav .reset{top:calc(var(--rail) + 90px)}
+html body[data-sheet] nav .seg,body[data-sheet] #compassHint{display:none}
+html body[data-sheet] nav #compass{top:calc(var(--rail) + 141px);display:block!important;bottom:auto;right:var(--edge);position:fixed;width:44px;height:44px;background:none;border:0}
+body[data-sheet] #compass circle[stroke-dasharray]{display:none}
+body[data-sheet] #compass .hub{opacity:.22}
+body[data-sheet] #compass svg{pointer-events:none}
+body[data-sheet] #compass .hub{pointer-events:none}
+body[data-sheet][data-layout=moon]{--mw:min(34vw,165px);--mh:min(13dvh,118px);--map-base:#f2f1e9;--map-text:#312920}
+html body[data-sheet][data-layout=moon] #view,html body[data-sheet][data-layout=moon]::after{inset:auto var(--edge) calc(var(--map-end) + 16px) auto}
+body[data-sheet][data-layout=moon] #miniToggle{
+ display:flex;align-items:center;justify-content:center;position:fixed;z-index:6;
+ bottom:calc(var(--map-end) + 4px);right:calc(var(--edge) + var(--mw) - 5px);
+ width:44px;height:44px;padding:0;background:none;color:var(--blood);
+ filter:drop-shadow(0 0 1px #fffbea) drop-shadow(0 0 2px #fffbea)
+}
+#miniToggle svg{width:17px;height:17px;fill:currentColor}
+body[data-sheet][data-mini-hidden][data-layout=moon] #miniToggle{right:var(--edge);width:80px;gap:6px;font:16px var(--serif)}
+#miniToggle[aria-expanded=false] svg{transform:rotate(180deg)}
+body[data-sheet][data-mini-hidden][data-layout=moon] #view,body[data-sheet][data-mini-hidden][data-layout=moon]::after{visibility:hidden}
+body[data-sheet=full]:not(:has(.pulling)) :is(#view,nav,.atlasModes,#miniToggle),body[data-sheet=full]:not(:has(.pulling))::after{visibility:hidden}
+@media(max-height:540px) and (orientation:landscape){
+ body[data-sheet]{--middle:calc(var(--dock) + 100px);--peek:calc(var(--dock) + 62px);--dock:calc(48px + env(safe-area-inset-bottom))}
+ html body[data-sheet] nav #compass{top:var(--rail);right:calc(var(--edge) + 52px)}
+ html body[data-sheet] nav .reset{top:calc(var(--rail) + 44px);right:calc(var(--edge) + 52px)}
+ body[data-sheet] nav{--rail:calc(var(--top) + 48px)}
+}
+@media(prefers-reduced-motion:reduce){html body[data-sheet] aside:has(#sheetHandle){transition:none}}
+
+/* Печать и разделы над сохранённой картой. */
+#atlasSeal,#closePage{display:none}
+body[data-sheet] #atlasSeal{
+ display:grid;place-items:center;position:fixed;left:max(10px,env(safe-area-inset-left));top:var(--top);
+ z-index:8;width:44px;height:44px;padding:0;background:none
+}
+body[data-sheet=full] #atlasSeal,body[data-page] #atlasSeal,body[data-page] #sheetHandle,
+body[data-page] :is(nav,.atlasModes,#view,#miniToggle),body[data-page]::after{visibility:hidden}
+body[data-page] #sheetHandle,body[data-page=search] #panel{display:none}
+html body[data-page] aside:has(#sheetHandle){
+ height:100dvh;border-radius:0;padding-top:max(12px,env(safe-area-inset-top));transition:none
+}
+body[data-page] #panel>h1:first-child,body[data-page] #panel>.back+h2{padding-right:44px}
+body[data-page] #panel>.allPeople{display:inline-flex;align-items:center;min-height:44px;margin:0 0 10px}
+body[data-page] #panel:has(>a.entry) > .back{
+ display:block;position:static;background:none;color:var(--action);height:44px;padding:0;margin:0 0 8px
+}
+body[data-page] #panel a.entry{display:flex;align-items:center;min-height:44px;font:var(--reading-type);border:0}
+body[data-page]:not([data-page=search],[data-page=people]) #closePage{
+ display:block;position:absolute;z-index:2;right:10px;top:0;
+ height:44px;width:44px;padding:0;font:28px/1 var(--serif);color:var(--action);background:none
+}
+body[data-page=search] #atlasFinder[open]{
+ position:static;inset:auto;flex:1;min-height:0;max-height:none;width:100%;margin:0;
+ background:transparent;border:0;box-shadow:none;padding:0 18px 12px;color:inherit
+}
+body[data-page=search] .finder-head,body[data-page=search] #atlasFinder .finder-head h2{
+ position:static;clip-path:none;white-space:normal;margin:0
+}
+body[data-page=search] #atlasFinder .finder-head h2{font:normal clamp(25px,7vw,32px)/1.16 var(--serif);color:inherit}
+body[data-page=search] #finderClose{display:none}
+body[data-page=search] .atlas-field{margin:14px 0;padding-right:0}
+body[data-page=search] #atlasResults{flex:1}
+body[data-page=search] #atlasFinder :is(input,#atlasResults a div){color:var(--map-text)}

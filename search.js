@@ -140,13 +140,15 @@ function mountSearch(){
    a.onclick=e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
     e.preventDefault()
-    dialog.close()
+    // На телефоне leavePage сохраняет прокрутку до закрытия диалога.
+    if(document.body?.dataset?.page!=='search')dialog.close()
     if(location.hash!==doc.href)go(doc.href.slice(1))
    }
   }
  }
  trigger.onclick=()=>{
-  anchor();dialog.showModal()
+  if(document.body.dataset.page==='search')dialog.show()
+  else{anchor();dialog.showModal()}
   render();input.focus();input.select()
  }
  input.oninput=render
@@ -163,7 +165,7 @@ function mountSearch(){
  dialog.onkeydown=e=>{
   e.stopPropagation()
   if(e.isComposing)return
-  if(e.key==='Escape'){e.preventDefault();dialog.close();return}
+  if(e.key==='Escape'){e.preventDefault();if(document.body.dataset.page==='search')mobilePage.close();else dialog.close();return}
   if(e.target===input&&e.key==='Enter'){e.preventDefault();results.querySelector('a')?.click()}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
    const items=[input,...results.querySelectorAll('a,button')]

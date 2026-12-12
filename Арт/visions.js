@@ -98,12 +98,14 @@ const vision=(()=>{
   const lake=id==='jiuzhaigou',box=document.createElement('div')
   box.className='painted-scroll';box.setAttribute('aria-hidden','true')
   document.body.prepend(box)
-  const c=document.createElement('canvas'),g=c.getContext('2d')
+  // Для частой перерисовки реки на телефонах используем программный холст.
+  const river=id==='kangding'&&(document.body.hasAttribute('data-sheet')||matchMedia('(pointer:coarse)').matches)
+  const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:river})
   const still=document.createElement('canvas'),ctx=still.getContext('2d')
   if(previous){previous.getAnimations().forEach(a=>a.cancel());previous.style.animation='none';box.append(previous);c.style.animation='none'}
   box.append(c)
   // Баланс бумаги. Выделяем охристую составляющую, сохраняя холодную тушь.
-  if(!single)c.style.filter='url(#silkBalance)'
+  if(!single&&!river)c.style.filter='url(#silkBalance)'
   let cancelEvent
   const controls=document.createElement('div')
   controls.className='vision-tools'
@@ -206,7 +208,7 @@ const vision=(()=>{
    }
   }
   function tick(now){
-   if(now-last>=(id==='kangding'||id==='zigong'?15:50)){elapsed+=Math.min(id==='kangding'?42:100,now-last)/1000;last=now;render(elapsed)}
+   if(now-last>=(river?32:id==='kangding'||id==='zigong'?15:50)){elapsed+=Math.min(id==='kangding'?42:100,now-last)/1000;last=now;render(elapsed)}
    frame=requestAnimationFrame(tick)
   }
   function resume(){
@@ -225,28 +227,16 @@ const vision=(()=>{
  return {inkSwitch,start,stop,has,width,layout:()=>layout,setLayout:m=>setLayout&&setLayout(m),onChange:f=>{onLayout=f}}
 })()
 
-// Координаты события совпадают с экранной проекцией знака, включая поворот карты.
-function arrival(id){
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- const layer=document.createElement('canvas'),g=layer.getContext('2d')
- layer.width=900;layer.height=600;layer.className='arrival';layer.setAttribute('aria-hidden','true')
- marks.prepend(layer)
- const point=points[current],start=performance.now()
- let raf,last=-100
- function clear(){cancelAnimationFrame(raf);layer.remove()}
- function tick(now){
-  const t=(now-start)/1000
-  if(t>5.6&&id!=="tears")return clear()
-  layer.style.transform=point.style.transform
-  layer.hidden=point.style.display==='none'
-  if(now-last>32){
-   last=now;g.clearRect(0,0,900,600)
-   g.globalAlpha=Math.min(1,t/1.15,id==="tears"?1:(5.6-t)/1.9)
-   mapInk(g,id,t)
-  }
-  raf=requestAnimationFrame(tick)
- }
- raf=requestAnimationFrame(tick);return clear
+// Наведение и открытие карточки управляют одним эффектом на рельефе.
+function arrival(id,hover=false){
+ const scene=world3D
+ if(!scene)return
+ const source=hover?'hover':'arrival'
+ scene.weather(source,id)
+ const clear=()=>scene.weather(source,null)
+ if(hover)return clear
+ const timer=setTimeout(clear,id==='jiuzhaigou'?9000:5600)
+ return ()=>{clearTimeout(timer);clear()}
 }
 
 function atmosphere(g,id,t,w,h){
@@ -269,124 +259,6 @@ function atmosphere(g,id,t,w,h){
  g.restore()
 }
 
-// Небольшие мазки на карте. Никаких световых заливок поверх рельефа.
-function mapInk(g,id,t){
- const dark=document.body.classList.contains('night')
- const pale=dark?'#b4c6c7':'#f3f1e7',ink=dark?'#acc4c5':'#3e5b58'
- const rust=dark?'#c9866e':'#894b39',water=dark?'#96bdc3':'#406f70'
- const wave=['jiuzhaigou','leshan','zigong'].includes(id)
- const snow=['gongga','siguniang'].includes(id)
- const steam=id==='hailuo',wind=id==='tagong',rain=id==='tears'
- g.save();g.translate(450,300);g.lineCap='round'
- story(g,id,t,true)
- // Неровный силуэт тонкой гряды тумана, концы сходят на нет.
- if(steam||wind)for(let i=0;i<(steam?7:4);i++){
-  const u=(t*.15+i*.373)%1
-  const x=(i%2?1:-1)*(65+21*Math.sin(i*12))+(u-.5)*(wind?430:115)
-  const y=steam?54-175*u:Math.sin(i*9+1)*72+9*Math.sin(t+i)
-  g.save();g.translate(x,y);g.rotate(steam?-.55:-.073)
-  g.globalAlpha*=Math.sin(u*Math.PI)*(steam?.29:.17)
-  g.fillStyle=pale;g.filter='blur(3px)'
-  g.beginPath();g.moveTo(-146,2);g.bezierCurveTo(-75,-3,-50,-15,-11,-7)
-  g.bezierCurveTo(23,-17,43,-2,148,-5);g.bezierCurveTo(75,1,7,14,-146,2);g.fill();g.restore()
- }
- if(wave||rain){
-  for(let i=0;i<(rain?9:4);i++){
-   const u=(t*(rain?.57:.24)+i*.237)%1
-   const r=(rain?34:155)*u+7
-   g.save();g.translate(rain?Math.sin(i*43)*152:12,rain?44+35*Math.cos(i*11):50)
-   g.rotate(-.07);g.globalAlpha*=Math.sin(u*Math.PI)*.65
-   g.strokeStyle=id==='zigong'?rust:water
-   g.lineWidth=2.2-u;g.beginPath()
-   g.ellipse(0,0,r,r*.21,0,.24+i*.15,2.7)
-   g.moveTo(-r*.96,-r*.059);g.ellipse(0,0,r,r*.21,0,3.43,5.67-i*.05)
-   g.stroke();g.restore()
-  }
- }
- if(snow||rain||id==='emei'){
-  for(let i=0;i<(rain?92:55);i++){
-   const u=(t*(rain?.51+.04*(i%4):.21)+i*.618)%1
-   const x=355*((i*.7549)%1-.5)-u*44+Math.sin(t+i)*(rain?1:24)
-   g.save();g.translate(x,(u-.56)*219);g.globalAlpha*=(rain?.32:.68)*Math.sin(u*Math.PI)
-   g.strokeStyle=rain?ink:pale;g.lineWidth=rain?1.2:2
-   g.beginPath();g.moveTo(0,0);g.lineTo(rain?-2:2,rain?9:2);g.stroke()
-   if(id==='emei'){g.rotate(i+t);g.fillStyle=i%3?pale:rust;g.beginPath();g.ellipse(0,0,5,2,0,0,Math.PI*2);g.fill()}
-   g.restore()
-  }
- }
- if(id==='qingcheng'){
-  for(let i=0;i<3;i++){
-   const u=t*.22-i*.085
-   g.save();g.translate(470*u-188,-42-66*u+i*19);g.globalAlpha*=.79
-   g.strokeStyle=ink;g.lineWidth=2
-   const flap=10*Math.sin(4*t+i)
-   g.beginPath();g.moveTo(-16,flap);g.quadraticCurveTo(-7,flap-5,0,1)
-   g.quadraticCurveTo(6,flap-4,14,flap);g.stroke()
-   if(id==='qingcheng'){g.strokeStyle=pale;g.beginPath();g.moveTo(-8,2);g.lineTo(12,-2);g.lineTo(16,-5);g.stroke()}
-   g.restore()
-  }
- }
- if(id==='sanxingdui'){
-  for(let i=0;i<3;i++){
-   g.save();g.globalAlpha*=.38+.28*Math.sin(t*2+i)
-   g.translate((i-1)*63,-68-30*Math.sin(i*1.6)-7*Math.sin(t+i))
-   g.fillStyle=dark?'#dfcaa3':'#796140';g.beginPath()
-   for(let j=0;j<8;j++){const r=j%2?2:9;g.lineTo(r*Math.cos(j*.7854),r*Math.sin(j*.7854))}
-   g.fill();g.restore()
-  }
- }
- g.restore()
-}
-
-// Сюжеты из текстов карточек. Единица координат — мазок в локальном рисунке.
-function story(g,id,t,mini){
- const dark=mini&&document.body.classList.contains('night')
- const ink=dark?'#cad9d6':'#273f40',red=dark?'#dca18c':'#963f32',wash=dark?'#9cb7bf':'#627f7c'
- g.save()
- if(!mini)g.translate(596,337)
- g.lineCap='round';g.lineJoin='round'
- function line(points,color,width){
-  g.strokeStyle=color;g.lineWidth=width;g.beginPath();points.forEach(([x,y])=>g.lineTo(x,y));g.stroke()
- }
- function pilgrim(x,y,i){
-  g.save();g.translate(x,y);g.scale(mini?1.17:.66,mini?1.17:.66)
-  const k=Math.sin(t*5-i*1.7)
-  line([[-3*k,0],[0,-6],[3*k,0]],ink,1.3)
-  g.fillStyle=i===1?red:ink;g.beginPath();g.moveTo(-5,-4);g.lineTo(-2,-15);g.lineTo(1,-16);g.lineTo(5,-5);g.fill()
-  g.fillStyle=ink;g.beginPath();g.arc(0,-18,2.1,0,Math.PI*2);g.fill()
-  line([[2,-12],[6,-10],[8,-13],[7+k,0]],ink,1)
-  g.restore()
- }
- if(id==='chengdu'||id==='yading'){
-  for(let i=0;i<3;i++){
-   const u=(t/(mini?5.3:18)+1-i*.069)%1
-   g.save();g.globalAlpha*=Math.min(1,u*7,(1-u)*7)
-   if(id==='chengdu')pilgrim((u-.5)*(mini?280:216),mini?65+18*Math.sin(u*5):74-25*Math.sin(u*Math.PI),i)
-   else pilgrim(129*Math.cos(u*6.28),45*Math.sin(u*6.28)+(mini?0:64),i)
-   g.restore()
-  }
- }
- if(['kangding','siguniang','huanglong'].includes(id)){
-  const dragon=id==='huanglong',sisters=id==='siguniang'
-  for(let i=0;i<(sisters?4:3);i++){
-   g.save()
-   const u=(t*.19+1-i*.13)%1
-   g.globalAlpha*=Math.sin(u*Math.PI)*(mini?.68:.39)
-   const x=sisters?-114+76*i:-97+i*82,y=(mini?-36:-68)-[14,48,29,8][i]+12*(1-u)
-   if(dragon){
-    const path=Array.from({length:86},(_,j)=>[j*4-170,51+i*6+(13+5*Math.sin(t*1.5))*Math.sin(j*.14+i*.2+t*.65)])
-    line(path,'#a08b58',2.2-i*.55)
-   }else{
-    line([[x-61,y+51],[x-31,y+38],[x-13,y+12],[x,y],[x+9,y+19],[x+15,y+16],[x+41,y+48]],ink,2.2)
-    for(let k=0;k<8;k++)line([[x-k*2,y+5+k*2],[x-9-k*3,y+22+k*2],[x-22-k*3,y+34+k*2]],wash,1.3)
-   }
-   g.restore()
-  }
- }
- g.restore()
-}
-
-// Координаты рисунка до кадрирования. Границы воды задаются берегами каждой сцены.
 function details(g,id,t,still,ox,oy,k,paint){
  const tau=2*Math.PI
  function stroke(x,y,x2,y2,c,width=.45){

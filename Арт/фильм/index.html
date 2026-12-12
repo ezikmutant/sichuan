@@ -1,0 +1,14 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Сычуань</title>
+<link rel="stylesheet" href="film.css?v=20261212paper"><style>body{margin:0;background:#f3eee6}#prologue{position:relative;width:1920px;height:1080px;overflow:hidden}#prologue #inkFilm{position:absolute}</style>
+<script src="gsap.min.js"></script></head>
+<body><div id="prologue" data-composition-id="prologue" data-width="1920" data-height="1080" data-start="0" data-duration="150"></div>
+<script src="film.js?v=20261212spirit"></script><script>
+window.__timelines=window.__timelines||{}
+const clock={seconds:0}
+const timeline=gsap.timeline({paused:true})
+timeline.to(clock,{seconds:150,duration:150,ease:'none',onUpdate(){window.renderInkFrame(clock.seconds)}})
+window.inkReady.then(()=>{
+ window.renderInkFrame(0)
+ window.__timelines["prologue"]=timeline
+})
+</script></body></html>

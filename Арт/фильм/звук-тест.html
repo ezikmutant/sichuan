@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сычуань · звук-тест</title>
+<link rel="stylesheet" href="film.css">
+<style>
+  body{margin:0;background:#14120e;overflow:hidden}
+  #prologue{position:relative}
+  /* фильм (dialog #inkFilm) лечится в layout(): 16:9 сверху, снизу — панель управления */
+  #ctrl{position:fixed;left:0;right:0;bottom:0;z-index:1000;box-sizing:border-box;
+    background:rgba(16,14,11,.92);color:#f3eee6;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid rgba(243,238,230,.15)}
+  #ctrl .grp{display:flex;align-items:center;gap:8px}
+  #ctrl button{background:#2a2620;color:#f3eee6;border:1px solid rgba(243,238,230,.25);border-radius:6px;
+    padding:7px 12px;cursor:pointer;font:inherit;white-space:nowrap}
+  #ctrl button:hover{background:#3a352c}
+  #ctrl button.on{background:#6b5a3a;border-color:#d8c79a;color:#fff}
+  #ctrl button.play{min-width:74px}
+  #ctrl input[type=range]{width:min(420px,42vw);accent-color:#d8c79a}
+  #ctrl .t{font-variant-numeric:tabular-nums;color:#d8c79a;min-width:96px}
+  #ctrl .hint{color:#9a9184;font-size:12px}
+  #ctrl .ver{font-weight:600;margin-right:2px}
+</style>
+<script src="gsap.min.js"></script>
+</head>
+<body>
+<div id="prologue" data-composition-id="prologue" data-width="1920" data-height="1080" data-start="0" data-duration="150"></div>
+
+<div id="ctrl">
+  <div class="grp">
+    <button id="btnPlay" class="play" title="Пробел — пауза">▶ Играть</button>
+    <button id="btnRestart" title="Вернуться к началу">⟲ С начала</button>
+  </div>
+  <div class="grp">
+    <span class="ver">Версия:</span>
+    <button data-v="1" class="on">1 · Спокойная</button>
+    <button data-v="2">2 · Тёмная</button>
+    <button data-v="3">3 · Насыщенная</button>
+  </div>
+  <div class="grp" style="flex:1;min-width:220px">
+    <input id="seek" type="range" min="0" max="150" step="0.05" value="0">
+    <span id="clock" class="t">0:00 / 2:30</span>
+  </div>
+  <div class="hint">Пробел — пауза · ← → — перемотка 5 с</div>
+</div>
+
+<script src="film.js"></script>
+<script src="звук-тест/конверты.js"></script>
+<script>
+;(async function(){
+  // --- компоновка: фильм 16:9 сверху, панель снизу (dialog в top-layer перекрывал кнопки) ---
+  function layout(){
+    const film = document.getElementById('inkFilm');
+    if(!film) return;
+    const barH = document.getElementById('ctrl').offsetHeight || 64;
+    const availW = innerWidth, availH = Math.max(200, innerHeight - barH);
+    const s = Math.min(availW / 1920, availH / 1080);
+    const w = Math.round(1920 * s), h = Math.round(1080 * s);
+    film.style.top = '0px'; film.style.bottom = 'auto';
+    film.style.left = Math.round((innerWidth - w) / 2) + 'px'; film.style.right = 'auto';
+    film.style.width = w + 'px'; film.style.height = h + 'px';
+    film.style.margin = '0'; film.style.maxWidth = 'none'; film.style.maxHeight = 'none';
+  }
+  addEventListener('resize', layout); layout();
+  await window.inkReady;
+  layout();
+
+  const env = window.__ENV;
+
+  // --- аудио: всё через один граф -> мастер -> лимитер ---
+  let actx = null, master = null, limiter = null;
+  let musicGain, rainGain, windGain, ghostGain, bellGain, waterGain;
+  function ensureCtx(){
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  const music = new Audio('музыка/музыка-150-сведённая.m4a');
+  music.preload = 'auto';
+
+  const rainEl  = new Audio('звук-тест/шумы/дождь.mp3');  rainEl.loop = true;  rainEl.preload = 'auto';
+  const windEl  = new Audio('звук-тест/шумы/ветер.mp3');  windEl.loop = true;  windEl.preload = 'auto';
+  const ghostEl = new Audio('звук-тест/шумы/завывания-петля.mp3'); ghostEl.loop = true; ghostEl.preload = 'auto';
+  const bellEl  = new Audio('звук-тест/шумы/колокол.mp3'); bellEl.loop = false; bellEl.preload = 'auto';
+
+  function wire(){
+    master = actx.createGain(); master.gain.value = 1;
+    limiter = actx.createDynamicsCompressor();
+    limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20;
+    limiter.attack.value = 0.003; limiter.release.value = 0.1;
+    master.connect(limiter).connect(actx.destination);
+    function chain(el){ const s = actx.createMediaElementSource(el); const g = actx.createGain(); g.gain.value = 0; s.connect(g).connect(master); return g; }
+    music.volume = 1; musicGain = chain(music);
+    rainGain  = chain(rainEl);
+    windGain  = chain(windEl);
+    ghostGain = chain(ghostEl);
+    bellGain  = chain(bellEl);
+    // синтетическая река — как в film.js: белый шум -> lowpass 650 Гц -> gain
+    const buf = actx.createBuffer(1, actx.sampleRate * 5, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650;
+    waterGain = actx.createGain(); waterGain.gain.value = 0;
+    src.connect(lp).connect(waterGain).connect(master); src.start();
+  }
+
+  function interp(points, t){
+    if(t <= points[0][0]) return points[0][1];
+    const last = points[points.length - 1];
+    if(t >= last[0]) return last[1];
+    let lo = 0, hi = points.length - 1;
+    while(hi - lo > 1){ const m = (lo + hi) >> 1; if(points[m][0] <= t) lo = m; else hi = m; }
+    const k = (t - points[lo][0]) / (points[hi][0] - points[lo][0]);
+    return points[lo][1] + (points[hi][1] - points[lo][1]) * k;
+  }
+
+  let version = '1';
+  let ghostEnv = env.versions[version].ghost;
+  let bells = env.versions[version].bells.map(b => ({...b, fired:false}));
+
+  function setVersion(v){
+    version = v;
+    ghostEnv = env.versions[v].ghost;
+    bells = env.versions[v].bells.map(b => ({...b, fired:false}));
+    stopBells();
+    document.querySelectorAll('#ctrl button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    if(playing) updateAudio(time);
+  }
+  function playBell(b){ try{ bellEl.currentTime = 0; bellGain.gain.value = b.gain; bellEl.play().catch(()=>{}); }catch{} }
+  function stopBells(){ try{ bellEl.pause(); }catch{} }
+
+  let time = 0, playing = false, last = 0;
+
+  function updateAudio(t){
+    if(playing){
+      if(Math.abs(music.currentTime - t) > 0.3){ try{ music.currentTime = Math.min(t, 149.9); }catch{} }
+      if(music.paused) music.play().catch(()=>{});
+    } else if(!music.paused){
+      music.pause();
+    }
+    if(actx){
+      if(playing){
+        musicGain.gain.value = interp(env.music, t);
+        rainGain.gain.value  = interp(env.rain, t);
+        windGain.gain.value  = interp(env.wind, t);
+        ghostGain.gain.value = interp(ghostEnv, t);
+        waterGain.gain.value = interp(env.water, t) * 0.16;
+        for(const b of bells){
+          if(t >= b.t && !b.fired){ b.fired = true; playBell(b); }
+          else if(t < b.t - 1){ b.fired = false; }
+        }
+      } else {
+        musicGain.gain.value = rainGain.gain.value = windGain.gain.value = ghostGain.gain.value = waterGain.gain.value = 0;
+      }
+    }
+  }
+
+  function render(){ window.renderInkFrame(time); updateAudio(time); }
+
+  function play(){
+    ensureCtx(); if(!master) wire();
+    if(playing) return;
+    playing = true; last = performance.now();
+    [rainEl, windEl, ghostEl].forEach(el => el.play().catch(()=>{}));
+    updateUI();
+  }
+  function pause(){
+    if(!playing) return;
+    playing = false;
+    music.pause();
+    [rainEl, windEl, ghostEl].forEach(el => { try{ el.pause(); }catch{} });
+    stopBells();
+    updateAudio(time);
+    updateUI();
+  }
+  function toggle(){ playing ? pause() : play(); }
+  function seekTo(t){
+    time = Math.min(150, Math.max(0, t));
+    stopBells();
+    bells.forEach(b => b.fired = time >= b.t + 1);
+    try{ music.currentTime = Math.min(time, 149.9); }catch{}
+    render();
+    updateUI();
+  }
+
+  const btnPlay = document.getElementById('btnPlay'), seek = document.getElementById('seek'), clock = document.getElementById('clock');
+  const stamp = s => Math.floor(s/60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  function updateUI(){
+    btnPlay.textContent = playing ? '❚❚ Пауза' : '▶ Играть';
+    btnPlay.classList.toggle('on', playing);
+    seek.value = time;
+    clock.textContent = stamp(time) + ' / 2:30';
+  }
+  btnPlay.onclick = toggle;
+  document.getElementById('btnRestart').onclick = () => { seekTo(0); if(!playing) play(); };
+  document.querySelectorAll('#ctrl button[data-v]').forEach(b => b.onclick = () => setVersion(b.dataset.v));
+  seek.oninput = () => seekTo(+seek.value);
+  addEventListener('keydown', e => {
+    if(e.code === 'Space'){ e.preventDefault(); toggle(); }
+    else if(e.key === 'ArrowRight'){ e.preventDefault(); seekTo(time + 5); }
+    else if(e.key === 'ArrowLeft'){ e.preventDefault(); seekTo(time - 5); }
+  });
+
+  function frame(now){
+    if(playing){
+      const dt = (now - last) / 1000; last = now;
+      time = Math.min(150, time + dt);
+      if(time >= 150){ time = 150; render(); pause(); }
+      else render();
+    }
+    if(playing) updateUI();
+    requestAnimationFrame(frame);
+  }
+
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+#previewPeople{font:15px var(--serif);color:var(--action);white-space:nowrap;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 46%,transparent);text-underline-offset:3px;letter-spacing:normal}
+body aside footer{container-type:inline-size;display:flex;gap:12px;flex-wrap:nowrap}
+body aside footer #previewPeople+.step{margin-inline-start:auto}
+body aside footer :is(#about,#catalog){padding-inline:0;white-space:nowrap}
+body aside footer #total{display:none}
+body aside footer #openSearch span{display:none}
+@container(max-width:365px){
+ body aside footer :is(#previewPeople,#about,#catalog){font-size:13px}
+ body.detail aside footer button.step{width:32px;flex:0 0 32px}
+}
+@container(max-width:302px){
+ body aside footer :is(#previewPeople,#about,#catalog){font-size:12px}
+ body.detail aside footer button.step{width:28px;flex:0 0 28px}
+}
+body.detail aside footer{gap:7px}
+body[data-finder=nav].detail aside footer{flex-wrap:wrap;gap:4px 8px}
+body:is([data-finder=field],[data-finder=column]) #openSearch{
+ justify-content:flex-start;gap:11px;padding:0 14px;min-height:44px;
+ font:17px/1.2 var(--serif);color:var(--action);text-align:left;
+}
+body:is([data-finder=field],[data-finder=column]) #openSearch span{
+ display:block;color:var(--ink);opacity:.8;white-space:nowrap
+}
+body[data-finder=field]{--left:calc(var(--side) + 3vw);--right:3vw}
+body[data-finder=field][data-layout]{--right:calc(3vw + 250px)}
+body[data-finder=field][data-layout=moon]{--left:calc(var(--column) + 7vw)}
+body[data-finder=field] #openSearch{
+ position:fixed;z-index:8;top:calc(4vh - 3px);left:var(--left);
+ width:clamp(195px,calc(100vw - var(--left) - var(--right)),285px);
+}
+body[data-finder=field] #openSearch::before{
+ content:"";position:absolute;inset:-4px -8px;z-index:-1;background:var(--map-wash);
+ mask:var(--stroke-pair) center/100% 100% no-repeat
+}
+body:is([data-finder=field],[data-finder=column]) #openSearch::after{
+ content:"";position:absolute;inset:auto 12px 3px;height:1px;background:currentColor;opacity:.5;
+ clip-path:polygon(0 40%,8% 0,97% 20%,100% 80%,76% 75%,4% 100%)
+}
+body[data-finder=column] aside #openSearch{
+ position:relative;width:min(100%,var(--column,355px));margin:12px 0 6px;padding:0
+}
+body[data-finder=column] aside #openSearch::after{inset-inline:0 12px}
+body:is([data-finder=field],[data-finder=column]) #atlasFinder{
+ inset:var(--y) auto auto min(var(--x),calc(100vw - min(460px,100vw - 24px) - 12px));
+ margin:0;width:min(460px,calc(100vw - 24px));height:auto;
+ max-height:min(480px,calc(100dvh - var(--y) - 14px));padding:0 14px 14px;
+}
+body:is([data-finder=field],[data-finder=column]) #atlasFinder::backdrop{background:#18181814}
+body:is([data-finder=field],[data-finder=column]) .finder-head{position:absolute;top:0;right:18px}
+body:is([data-finder=field],[data-finder=column]) .finder-head h2{position:absolute;clip-path:inset(100%);white-space:nowrap}
+body:is([data-finder=field],[data-finder=column]) .atlas-field{margin:0 0 14px;padding-right:42px}
+body:is([data-finder=field],[data-finder=column]) .atlas-field input{padding:9px 0;font-size:17px;min-width:0}
+body:is([data-finder=field],[data-finder=column]) #atlasResults button{display:inline-block;width:auto;margin-right:18px}
+@media(max-width:1050px) and (min-width:901px) and (aspect-ratio>1/1){
+ body[data-finder=field][data-layout] #openSearch{top:calc(4vh + 58px);left:auto;right:3vw;width:218px}
+}
+@media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px){
+ body[data-finder=field] #openSearch{top:10px;left:14px;width:min(310px,calc(100vw - 155px));padding-inline:8px;gap:7px;font-size:15px}
+ body[data-finder=field][data-layout] #openSearch{top:68px;width:min(260px,calc(100vw - 160px))}
+ body[data-finder=field]:is(.list,.reading) #openSearch{top:52px;left:5vw;width:90vw}
+ body[data-finder=field]:is(.list,.reading) aside #panel{margin-top:58px}
+ body[data-finder=column] aside #openSearch{width:100%;margin:0;font-size:15px}
+ body[data-finder=column] #atlasFinder{inset:12px 12px auto;margin:auto;max-height:calc(100dvh - 24px)}
+}
+@media(max-width:365px){
+ body[data-finder=field] #openSearch{font-size:14px;gap:5px;padding-inline:4px}
+ body[data-finder=field] #openSearch svg{width:21px}
+}
+/* Сравнение с печатью */
+body[data-composition]:not([data-composition=column]) aside #openSearch svg{width:20px;height:20px}
+body[data-type-scale=row] aside #openSearch span{font-size:16px;opacity:.73}
+body[data-composition=right] aside #openSearch,
+body[data-composition=indent] aside #openSearch{
+ flex-direction:row-reverse;justify-content:space-between;padding-right:14px;margin-top:18px
+}
+body[data-composition=indent] aside #openSearch{
+ margin-left:var(--seal-space);width:calc(min(100%,var(--column,355px)) - var(--seal-space));margin-top:5px
+}
+body[data-composition=row] aside header{container-type:inline-size;display:flex;align-items:center;gap:18px;justify-content:space-between}
+body[data-composition=row] aside header #atlasHome{flex:none;white-space:nowrap}
+body[data-composition=row] aside header #openSearch{
+ flex:1;min-width:0;margin:0;padding:0 6px 0 0;justify-content:space-between;
+ flex-direction:row-reverse;letter-spacing:normal;text-transform:none
+}
+body[data-composition=row] aside header #openSearch::after{right:4px;bottom:5px}
+@container(max-width:350px){
+ body[data-composition=row] aside header #atlasHome{font-size:10px;letter-spacing:.11em;gap:8px}
+ body[data-composition=row] aside header #atlasHome .seal{font-size:18px}
+ body[data-composition=row] aside header #openSearch span{font-size:14px}
+}
+@container(max-width:265px){
+ body[data-composition=row] aside header #atlasHome{font-size:0;letter-spacing:0;gap:0}
+}
+@media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px){
+ body[data-composition=right] aside #openSearch,body[data-composition=indent] aside #openSearch{margin-block:0;padding-right:4px}
+ body[data-composition=indent] aside #openSearch{margin-left:40px;width:calc(100% - 40px)}
+}
+
+/* Сравнение шкал на одной композиции */
+body:is([data-type-scale=unified],[data-type-scale=quiet]){
+ --reading-size:16px;--ui-size:var(--reading-size);--title-size:34px;
+ --ui-type:400 var(--ui-size)/1.5 var(--serif);
+ --reading-type:400 var(--reading-size)/1.5 var(--serif)
+}
+body[data-type-scale=quiet]{--ui-size:14px}
+body:is([data-type-scale=unified],[data-type-scale=quiet]) {
+ & aside header{gap:clamp(12px,2vw,32px);letter-spacing:normal;text-transform:none;padding-inline-end:12px;flex-shrink:0}
+ & aside header #atlasHome,
+ & aside header #openSearch,
+ & aside header #openSearch span,
+ & aside footer :is(button#catalog,button#about,#previewPeople),
+ & #panel :is(.source,.back,.entry,.filmPreview span),
+ & .vision-tools div button[data-layout],
+ & #atlasFinder :is(#searchTitle,#atlasResults button){
+  font:var(--ui-type);text-transform:none;letter-spacing:normal
+ }
+ & aside header #atlasHome{height:44px;gap:10px}
+ & aside header #atlasHome .seal{font:22px/1.2 'Songti SC',serif}
+ & aside header #openSearch{gap:6px;padding:0;max-width:245px}
+ & aside header #openSearch span{color:inherit;opacity:1}
+ & aside header #openSearch::after{bottom:4px;right:0}
+ & aside header #openSearch svg{width:18px;height:18px}
+ & aside #panel :is(h1,h2),& #atlasFinder .finder-head h2{
+  font:400 var(--title-size)/1.12 var(--serif);letter-spacing:-.025em
+ }
+ & aside #panel :is(article,p,li,h3,h4,b,strong,em,.intext),
+ & #atlasFinder :is(input,#atlasResults,#atlasResults a span,#atlasResults a div){
+  font:var(--reading-type);letter-spacing:normal
+ }
+ & aside #panel h2{margin:0 0 6px}
+ & aside #panel>h3{margin:0 0 16px}
+ & aside #panel article p{margin:0 0 12px}
+ & aside footer{flex-wrap:wrap;column-gap:12px;row-gap:0}
+ & aside footer #previewPeople{display:inline-flex;align-items:center}
+ & aside footer #previewPeople+.step{margin-left:auto}
+ & aside footer #about,& aside footer #catalog{padding-inline:0;min-height:40px}
+ & #atlasFinder .atlas-field input{padding:10px 0}
+}
+@media(max-width:900px),(max-aspect-ratio:1/1),(max-height:540px) and (max-width:1000px){
+ body:is([data-type-scale=unified],[data-type-scale=quiet]){--title-size:28px;--reading-size:15px}
+ body:is([data-type-scale=unified],[data-type-scale=quiet]) aside header{padding-right:0;gap:14px}
+}
+@container(max-width:320px){
+ body:is([data-type-scale=unified],[data-type-scale=quiet]) aside header #atlasHome .seal{font-size:17px}
+ body:is([data-type-scale=unified],[data-type-scale=quiet]) aside header #atlasHome{gap:6px}
+ body:is([data-type-scale=unified],[data-type-scale=quiet]) aside footer :is(#about,#catalog,#previewPeople){font-size:var(--ui-size)}
+}
+
+/* Иероглиф остаётся только в печати на главной. */
+#panel > .han:has(+ h1){display:none}

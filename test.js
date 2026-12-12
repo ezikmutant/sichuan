@@ -12,6 +12,17 @@ function checkHeader(){
  return label.fontSize==='14px'&&['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','textTransform'].every(k=>label[k]===home[k])
 }
 assert(checkHeader(),'шрифты названия и поиска на главной совпадают')
+assert(panel.querySelectorAll('details.province-section').length===8&&$('catalog').hash==='#list','главы и список мест доступны на главной')
+const titleSize=selector=>parseFloat(getComputedStyle(panel.querySelector(selector)).fontSize)
+assert(titleSize('.provinceHeading')<titleSize('h1')&&$('catalog').closest('footer')&&$('catalog').offsetWidth>0,'иерархия главной и ссылка внизу')
+assert($('catalog').getBoundingClientRect().left-$('people').getBoundingClientRect().right<=20,'ссылки рядом внизу')
+if(panel.scrollHeight>panel.clientHeight+1){
+ assert(getComputedStyle(panel).maskImage!=='none','мягкий нижний край текста')
+ panel.scrollTop=panel.scrollHeight;await wait(250)
+ assert(getComputedStyle(panel).maskImage==='none','последняя строка видна целиком')
+ panel.scrollTop=0
+}
+assert(panel.querySelector('.province-section:last-of-type ~ .unitySource')?.href.endsWith(encodeURIComponent('Сычуань')),'ссылка после глав')
 let orig=scale
 
 points[0].click();await wait(1500)
@@ -45,7 +56,8 @@ $('finderClose').click()
 assert(!finder.open&&!marks.querySelector('.found')&&panel.querySelectorAll('.entry').length===places.length,'возврат в каталог')
 document.querySelectorAll('#panel .entry')[3].click();await wait(1500)
 assert(!panel.querySelector('.back'),'в карточке нет дублирующей кнопки возврата')
-document.getElementById('catalog').click();await wait(1200)
+$('atlasHome').click();await wait(600)
+$('catalog').click();await wait(1200)
 assert(document.body.classList.contains('list'),'вернулись именно в каталог')
 
 document.querySelector('#panel .back').click();await wait(1200)
@@ -59,7 +71,7 @@ sections[1].querySelector('summary').click()
 assert(sections[0].open&&sections[1].open&&location.hash===initialHash,'разделы раскрываются независимо без перехода')
 sections[0].querySelector('summary').click()
 assert(!sections[0].open&&sections[1].open,'повторное нажатие сворачивает раздел')
-assert([...document.querySelectorAll('footer button')].map(b=>b.textContent.trim()).join('|')==='Места|О провинции|Персоны','внизу три кнопки: места, провинция, персоны')
+assert(Array.from(document.querySelectorAll('footer button'),b=>b.id).join(',')==='people','в основной навигации остались персоны')
 
 go('place/tears');await wait(1500)
 assert(panel.querySelector('h2').textContent==='Ущелье Слёз','прямая ссылка на место')
@@ -71,6 +83,7 @@ assert(wTears>=wChengdu,'длинный текст открывает панел
 assert(!document.querySelector('.readfull'),'нет лишнего клика «Читать полностью»')
 assert(!!document.getElementById('split'),'есть ручка ширины панели')
 go('place/qingcheng');await wait(900)
+assert(decodeURI(panel.querySelector('.unitySource').href).endsWith('Путь_Небесных_Наставников'),'ссылка на школу')
 assert(![...panel.querySelectorAll('article a')].some(a=>a.getAttribute('href')==='#place/qingcheng'),'в статье нет ссылки на саму себя')
 go('read/tears');await wait(900)
 assert(document.body.classList.contains('detail')&&panel.querySelector('h2').textContent==='Ущелье Слёз','старая ссылка #read ведёт в карточку')
@@ -92,6 +105,26 @@ assert(tilt<1,'кнопка «Сверху» ставит вид сверху')
 document.querySelector('#vol').click();await wait(1400)
 assert(tilt>1,'кнопка «Объём» наклоняет карту')
 
+for(const mode of ['moon','scroll']){
+ const suffix=mode==='moon'?'/panorama':''
+ go('place/tears');await wait(350)
+ document.querySelectorAll('.atlasModes button')[mode==='moon'?1:0].click();await wait(350)
+ $('catalog').click();await wait(450)
+ assert(document.body.dataset.layout===mode&&location.hash==='#list/tears'+suffix,'режим в списке '+mode)
+ panel.querySelector('.back').click();await wait(450)
+ assert(location.hash==='#place/tears'+suffix,'возврат из списка '+mode)
+ $('catalog').click();await wait(450)
+ panel.querySelector('a.entry').click();await wait(600)
+ assert(document.body.dataset.layout===mode&&location.hash==='#place/chengdu'+suffix ,'выбор места '+mode)
+ history.back();await wait(600)
+ assert(location.hash==='#list/tears'+suffix&&document.body.classList.contains('list')&&document.body.dataset.layout===mode,'история списка '+mode)
+ panel.querySelector('a.entry[href="#place/tears'+suffix+'"]').click();await wait(450)
+ assert(location.hash==='#place/tears'+suffix&&document.body.classList.contains('detail'),'повторный выбор '+mode)
+}
+go('people');await wait(350)
+panel.querySelector('a[href="#people/blade-dancer"]').click();await wait(550)
+assert(panel.querySelector('.missingPortrait')?.naturalWidth>0&&!panel.querySelector('h3')&&panel.textContent.includes('Экстаза'),'персона без портрета')
+assert(panel.querySelector('.unitySource')?.hash.includes(encodeURIComponent('путешествовать')),'ссылка на проводников')
 let msg=(fail.length?'ПРОВАЛ: '+fail.join('; '):'всё в порядке')+' · '+ok.length+' проверок · '+info
 document.title=msg;console.log(msg)
 if(parent!==window)parent.postMessage(msg,'*')

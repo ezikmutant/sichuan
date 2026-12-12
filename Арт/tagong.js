@@ -1,6 +1,6 @@
 // Объёмная ступа. Масштаб модели в долях ширины миниатюры, Z направлена вверх.
 // Развёртка граней следует рисунку Тагуна на первом листе.
-function tagongModel(T,palette,map,hot){
+function tagongModel(T,palette,map){
  const xyz=[],uv=[],faces=[],cloth=[],shade=[]
  function quad(a,b,c,d,light=1,wind=0){
   const n=xyz.length/3
@@ -50,16 +50,22 @@ function tagongModel(T,palette,map,hot){
  const geo=new T.BufferGeometry()
  for(const [key,data,n] of [['position',xyz,3],['uv',uv,2],['cloth',cloth,1],['shade',shade,1]])geo.setAttribute(key,new T.Float32BufferAttribute(data,n))
  geo.setIndex(faces)
- const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:true,uniforms:{...palette,artwork:{value:map},hot},
- vertexShader:`attribute float cloth,shade;uniform float uFlow;varying float light,flag;varying vec3 localPos;varying vec2 tile;
+ const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:true,uniforms:{...palette,artwork:{value:map}},
+ vertexShader:`${tagongWindGLSL}
+ attribute float cloth,shade;uniform float uFlow,uWeather,uReach;uniform vec3 uSite;varying float light,flag;varying vec3 localPos;varying vec2 tile;
  void main(){vec3 p=position;localPos=p;tile=uv;flag=cloth;light=shade;
  p.y+=cloth*.018*sin(p.x*24.+uFlow*1.7);p.z+=cloth*.005*sin(p.x*34.+uFlow*2.);
+ if(uWeather==8.){
+  float gust=gustAt((modelMatrix*vec4(position,1.)).xy+.5-uSite.xy)*uReach;
+  float flap=sin(p.x*39.-uWeatherTime*14.);
+  p.x+=cloth*gust*.023;p.y+=cloth*gust*(.048+.015*flap);p.z+=cloth*gust*(.033+.013*flap);
+ }
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
- fragmentShader:`uniform sampler2D artwork;uniform vec3 uInk,uPaper,uWash,uRock,uAccent;uniform float uDark,hot;
+ fragmentShader:`uniform sampler2D artwork;uniform vec3 uInk,uPaper,uWash,uRock,uAccent;uniform float uDark;
  varying vec2 tile;varying float light,flag;varying vec3 localPos;
  void main(){
  vec3 c=texture2D(artwork,tile).rgb;
- float l=(dot(c,vec3(.27,.63,.1))-.5)*(.88+.21*hot)+.49;
+ float l=(dot(c,vec3(.27,.63,.1))-.5)*.88+.49;
  l*=light;
  if(light<0.){
    vec2 xy=localPos.xy;
@@ -75,7 +81,8 @@ function tagongModel(T,palette,map,hot){
  vec3 tone=mix(uInk,uRock,smoothstep(.04,.44,l));
  tone=mix(tone,uWash,smoothstep(.42,.7,l));tone=mix(tone,uPaper,smoothstep(.68,.98,l));
  tone=mix(tone,uAccent,.16*smoothstep(.0,.3,flag));
- gl_FragColor=vec4(mix(tone,vec3(.009,.015,.022)+tone*vec3(.146,.194,.245),uDark),1.);
+ tone=mix(tone,vec3(.009,.015,.022)+tone*vec3(.146,.194,.245),uDark);
+  gl_FragColor=vec4(tone,1.);
  #include <colorspace_fragment>
  }`})
  mat.forceSinglePass=true
