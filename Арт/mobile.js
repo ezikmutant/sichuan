@@ -155,15 +155,28 @@
  }
  mini.onclick=()=>toggleMini(!body.hasAttribute('data-mini-hidden'))
  const levels=['peek','middle','full']
- let level=1,drag,swipe
+ let level=1,drag,swipe,settleTimer
+ // Общее положение для карты, панорам и Мира Снов в этой вкладке. Список, поиск
+ // и автоматическое раскрытие статьи не меняют выбор читателя.
+ let readerLevel=1
  const heights=()=>{
   const short=innerHeight<=540&&innerWidth>innerHeight
   return [dock.offsetHeight+(short?62:72),short?dock.offsetHeight+100:Math.max(dock.offsetHeight+112,innerHeight*.42),innerHeight-12]
  }
- function snap(index){
+ function snap(index,byHand=true){
+  if(byHand&&phone.matches&&!active&&!body.matches('.list,.reading'))readerLevel=index
+  // При первом открытии сразу занимаем нужную высоту. Согласованный
+  // переход нужен лишь между уже видимыми положениями шторки.
+  if(phone.matches&&body.dataset.layout==='moon'&&body.dataset.sheet&&!active&&
+    (aside.style.height||index!==level)){
+   aside.classList.add('settling')
+   clearTimeout(settleTimer)
+   settleTimer=setTimeout(()=>aside.classList.remove('settling'),330)
+  }
   level=index
-  body.dataset.sheet=levels[index]
+  if(body.dataset.sheet!==levels[index])body.dataset.sheet=levels[index]
   aside.style.removeProperty('height')
+  body.style.removeProperty('--panorama-sheet')
   handle.setAttribute('aria-label',['Развернуть карточку','Открыть на весь экран','Свернуть карточку'][level])
   if(!level)panel.scrollTop=0
  }
@@ -172,11 +185,11 @@
   if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();snap(clamp(level+(e.key==='ArrowUp'?1:-1),0,2))}
  }
  function begin(x,y,grip){
-  drag={x,y,grip,top:panel.scrollTop<=0,h:aside.offsetHeight,time:performance.now()}
+  drag={x,y,grip,top:panel.scrollTop<=0,h:aside.getBoundingClientRect().height,limits:heights(),time:performance.now()}
  }
  function move(x,y,e){
   if(!drag)return
-  const dy=drag.y-y,limits=heights()
+  const dy=drag.y-y,limits=drag.limits
   if(!drag.active){
    if(Math.hypot(dy,x-drag.x)<6)return
    if(Math.abs(x-drag.x)>Math.abs(dy)||(!drag.grip&&level===2&&(dy>0||!drag.top))){drag=null;return}
@@ -184,19 +197,25 @@
    aside.classList.add('pulling')
   }
   if(e.cancelable)e.preventDefault()
-  aside.classList.toggle('down',drag.h+dy<limits[1]-1)
+  const h=clamp(drag.h+dy,limits[0],limits[2])
+  // До середины пейзаж и мини-карта идут за краем карточки.
+  // Дальше текст просто накрывает их, не сжимая горы до узкой полосы.
+  if(body.dataset.layout==='moon'){
+   const edge=Math.min(h,limits[1])
+   if(edge!==drag.edge){body.style.setProperty('--panorama-sheet',edge+'px');drag.edge=edge}
+  }else aside.classList.toggle('down',h<limits[1]-1)
   drag.delta=dy
-  aside.style.height=clamp(drag.h+dy,limits[0],limits[2])+'px'
+  aside.style.height=h+'px'
  }
  function finish(cancel){
   const d=drag
   drag=null
   if(!d?.active)return
+  const stops=d.limits,end=d.h+d.delta
   aside.classList.remove('pulling','down')
-  const stops=heights(),end=d.h+d.delta
   let next=stops.reduce((a,v,i)=>Math.abs(end-v)<Math.abs(end-stops[a])?i:a,0)
   if(next===level&&Math.abs(d.delta)>22&&Math.abs(d.delta)/(performance.now()-d.time)>.32)next=clamp(level+Math.sign(d.delta),0,2)
-  snap(cancel?level:next)
+  snap(cancel?level:next,!cancel)
  }
  // На полном экране браузер сам прокручивает текст. Потянуть вниз можно от начала статьи.
  aside.addEventListener('touchstart',e=>{
@@ -258,6 +277,7 @@
   const mobile=phone.matches
   toggleMini(body.hasAttribute('data-mini-hidden'))
   if(!mobile){
+   body.style.removeProperty('--panorama-sheet')
    delete body.dataset.sheet
    footer.append(...panel.querySelectorAll('.step'))
    return
@@ -268,13 +288,14 @@
   if(steps.length)heading.after(...steps)
   selectTab(0)
   panel.scrollTop=0
-  snap(body.matches('.list,.reading')?2:1)
+  snap(body.matches('.list,.reading')?2:readerLevel,false)
  }
  const panelObserver=new MutationObserver(records=>{
   if(!active&&records.some(r=>Array.from(r.addedNodes).some(el=>el.matches?.('h1,h2'))))sync()
  })
  panelObserver.observe(panel,{childList:true})
- new MutationObserver(()=>toggleMini(body.hasAttribute('data-mini-hidden'))).observe(body,{attributes:true,attributeFilter:['data-layout']})
+ new MutationObserver(()=>toggleMini(body.hasAttribute('data-mini-hidden')))
+  .observe(body,{attributes:true,attributeFilter:['data-layout']})
  new ResizeObserver(()=>{
   if(phone.matches&&!body.hasAttribute('data-dream')&&body.dataset.layout!=='moon')draw()
  }).observe(view)

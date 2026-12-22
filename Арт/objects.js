@@ -8,6 +8,9 @@ const buildings=[]
 const cardImages={
  jiuzhaigou:[['lake1.jpg','Озеро Пяти Цветов'],['lake2.jpg','Протоки Цзючжайгоу']],
  tears:[['gorge1.webp','Мосты в ущелье'],['gorge2.webp','Путь к монастырю'],['gorge3.webp','Подвесной мост']],
+ temple:[['temple3.webp','Зал со ступенями и каплей в резной арке','temple3-288.webp'],
+         ['temple2.webp','Капля над чашей на фоне дождя','temple2-288.webp'],
+         ['temple1.webp','Ступени к круглому водоёму в глубине храма','temple1-288.webp']],
  emei:[['emei.webp','Золотая вершина Эмэй на рассвете']],
  leshan:[['leshan.jpg','Будда на берегу реки']],
  zigong:[['zigong.webp','Колесо и вышка соляной шахты']]
@@ -15,8 +18,8 @@ const cardImages={
 function unityPictures(id){
  const group=cardImages[id]
  if(!group)return ''
- return '<div class="unity-pics" aria-label="Иллюстрации из Юнити">'+group.map(([src,alt])=>
-  '<a href="Арт/Юнити/'+src+'" aria-haspopup="dialog"><img src="Арт/Юнити/'+src+'" alt="'+alt+'"></a>').join('')+'</div>'
+ return '<div class="unity-pics" aria-label="Иллюстрации из Юнити">'+group.map(([src,alt,thumb])=>
+  '<a href="Арт/Юнити/'+src+'" aria-haspopup="dialog"><img '+(thumb?'width="288" height="288" loading="lazy" decoding="async" fetchpriority="low" ':'')+'src="Арт/Юнити/'+(thumb||src)+'" alt="'+alt+'"></a>').join('')+'</div>'
 }
 const characters=[]
 function routePosition(route,t){

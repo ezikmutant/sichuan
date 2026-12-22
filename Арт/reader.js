@@ -264,6 +264,7 @@ function openPlace(i,viaArrow=false,mapPixels){
 
  const prev=places[(current-1+places.length)%places.length][0],next=places[(current+1)%places.length][0]
  panel.innerHTML='<h2>'+name+'</h2>'+(subtitle?'<h3>'+subtitle+'</h3>':'')+'<article>'+linkify(bio?bio[1]:'<p>'+description+'</p>',id)+'</article>'+unityPictures(id)+placeSource(id)
+ for(const slot of panel.querySelectorAll('article [data-unity]'))slot.outerHTML=unityPictures(slot.dataset.unity)
  placeSteps('place/',prev,next)
  setSide(vision.has(id)?vision.width():widthFor(bio?bio[1]:description));applyMood(id)
  typo(panel);panel.scrollTop=0;focusPlace(false,viaArrow,mapPixels);focusHeading();announce('Открыто: '+name)
@@ -441,8 +442,15 @@ panel.addEventListener('click',e=>{
  if(!link)return
  e.preventDefault()
  const img=photo.querySelector('img')
- img.alt=link.querySelector('img').alt
- img.src=link.href
+ const preview=link.querySelector('img')
+ img.alt=preview.alt
+ // При медленной связи в окне сразу остаётся та же миниатюра.
+ img.src=preview.src
+ if(preview.src!==link.href){
+  const high=new Image()
+  high.onload=()=>{if(photo.open&&img.src===preview.src)img.src=high.src}
+  high.src=link.href
+ }
  link.focus({preventScroll:true})
  photo.showModal()
 })

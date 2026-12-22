@@ -9,7 +9,15 @@ body[data-sheet]{
  --map-end:var(--middle);
  --rule:color-mix(in srgb,currentColor 16%,transparent);
 }
-body[data-sheet=peek], body[data-sheet]:has(.pulling.down){--sheet-size:var(--peek);--map-end:var(--peek)}
+body[data-sheet=peek], body[data-sheet]:not([data-layout=moon]):has(.pulling.down){--sheet-size:var(--peek);--map-end:var(--peek)}
+/* При отпускании четыре края переходят к той же остановке за то же время. */
+body[data-sheet][data-layout=moon]:has(aside.pulling){--map-end:var(--panorama-sheet,var(--middle))}
+@media(prefers-reduced-motion:no-preference){
+ html body[data-sheet][data-layout=moon]:has(aside.settling:not(.pulling)):not([data-chengdu-door],[data-tears-path],[data-zdetail],[data-page]) :is(.painted-scroll,#view,#miniToggle),
+ html body[data-sheet][data-layout=moon]:has(aside.settling:not(.pulling)):not([data-chengdu-door],[data-tears-path],[data-zdetail],[data-page])::after{
+  transition:bottom .25s cubic-bezier(.2,.7,.25,1)
+ }
+}
 body[data-sheet=full]{--sheet-size:calc(100dvh - max(12px,env(safe-area-inset-top)))}
 body[data-sheet] #split,body[data-sheet] aside :is(header,footer),body[data-sheet] aside::before,body[data-sheet] aside::after{display:none!important}
 html body[data-sheet] aside:has(#sheetHandle){
@@ -18,6 +26,7 @@ html body[data-sheet] aside:has(#sheetHandle){
  background:var(--map-base);color:var(--map-text);box-shadow:0 -4px 20px #23170526;
  transition:height .25s cubic-bezier(.2,.7,.25,1)
 }
+html body[data-sheet][data-layout=moon] aside:not(.settling):has(#sheetHandle){transition:none}
 html body[data-sheet] aside.pulling:has(#sheetHandle){transition:none;user-select:none}
 body[data-sheet] #sheetHandle{display:grid;place-items:center;flex:none;width:100%;height:26px;padding:0;cursor:grab;touch-action:none}
 #sheetHandle::after{content:'';width:42px;height:4px;background:currentColor;opacity:.32;border-radius:4px}
@@ -130,3 +139,16 @@ body[data-page=search] #finderClose{display:none}
 body[data-page=search] .atlas-field{margin:14px 0;padding-right:0}
 body[data-page=search] #atlasResults{flex:1}
 body[data-page=search] #atlasFinder :is(input,#atlasResults a div){color:var(--map-text)}
+
+/* Внутри игры шторка остаётся на своей высоте и хранит позицию статьи.
+   Не меняем ни data-sheet, ни пользовательский выбор мини-карты. */
+html body[data-sheet][data-layout=moon]:is([data-chengdu-door],[data-zdetail]):not([data-page])
+ :is(aside:has(#sheetHandle),.atlasModes,#atlasSeal,#miniToggle,#view,nav),
+html body[data-sheet][data-layout=moon]:is([data-chengdu-door],[data-zdetail]):not([data-page])::after{
+ visibility:hidden!important;pointer-events:none!important;opacity:0!important
+}
+html body[data-sheet][data-layout=moon][data-chengdu-door] .painted-scroll{bottom:0}
+html body[data-sheet][data-layout=moon] :is(.chengdu-door .leave,.z-salt .zf .zclose){
+ top:var(--top)!important;left:max(10px,env(safe-area-inset-left))!important;
+ min-height:44px;font-size:16px;padding-inline:12px
+}

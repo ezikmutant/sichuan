@@ -11,7 +11,7 @@ const dreams=(()=>{
    document.querySelector('.vision-tools [data-layout="'+(pano?'moon':'scroll')+'"]').click()
    return
   }
-  const target=pano?(vision.has(real.split('/')[1])?'place/'+real.split('/')[1]:'place/tears')+'/panorama':real
+  const target=pano?(vision.has(real.split('/')[1])?'place/'+real.split('/')[1]:'place/chengdu')+'/panorama':real
   if(!pano&&!inDream()&&!location.hash)return
   restoreTarget=pano?null:target
   go(target)
