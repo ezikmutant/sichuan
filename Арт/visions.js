@@ -157,7 +157,7 @@ const vision=(()=>{
   if(window.mountMounds)return Promise.resolve(window.mountMounds)
   if(!moundsScript)moundsScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/sanxingdui.js?v=shucbcd6a582b'
+   script.src='Арт/sanxingdui.js?v=shue4bf5cc370'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountMounds)moundsScript=null

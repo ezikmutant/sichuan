@@ -514,8 +514,10 @@ function applyHash(viaArrow=false,mapPixels,initial=false,previous=''){
  }
  const target=location.hash.split('/')[0]
  const crossing=target!=='#people'&&(target==='#dream')!==document.body.hasAttribute('data-dream')
+ let rendered=false
  const render=()=>{
-  if(version!==routeVersion)return
+  if(rendered||version!==routeVersion)return
+  rendered=true
   renderHash(viaArrow,mapPixels)
   dreams.restore()
  }
@@ -526,8 +528,18 @@ function applyHash(viaArrow=false,mapPixels,initial=false,previous=''){
   view.animate([{opacity:.25},{opacity:1}],{duration:760,easing:'ease-out'})
   return
  }
- const transition=worldTransition=document.startViewTransition(render)
- transition.finished.finally(()=>{if(worldTransition===transition)worldTransition=null})
+ // При медленном рендеринге Chrome отменяет снимки. Переход по адресу должен состояться один раз.
+ let transition
+ try{transition=worldTransition=document.startViewTransition(render)}
+ catch{return render()}
+ const done=()=>{if(worldTransition===transition)worldTransition=null}
+ const resume=()=>{if(!rendered)render()}
+ transition.ready.catch(resume)
+ transition.updateCallbackDone.catch(err=>{
+  if(rendered&&err.name!=='TimeoutError'&&err.name!=='AbortError')console.error('Переход по карте',err)
+  resume()
+ })
+ transition.finished.then(done,()=>{done();resume()})
 }
 function renderHash(viaArrow,mapPixels){
  const raw=location.hash.replace(/^#/,''),parts=raw.split('/'),kind=parts[0],id=parts[1]

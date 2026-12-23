@@ -32,7 +32,8 @@ function setup(){
  // За пределами географической основы высота плавно сходит к листу.
  const EXT=3
  const bounded=x=>Math.max(0,Math.min(1,x))
- const mesh=new T.PlaneGeometry(EXT,EXT,660,660),pos=mesh.attributes.position
+ const steps=matchMedia('(max-width:599px) and (pointer:coarse)').matches?420:660
+ const mesh=new T.PlaneGeometry(EXT,EXT,steps,steps),pos=mesh.attributes.position
  for(let i=0;i<pos.count;i++){
   const u=pos.getX(i)/EXT+.5,v=.5-pos.getY(i)/EXT
   const cu=(u-.5)*EXT+.5,cv=(v-.5)*EXT+.5
@@ -211,7 +212,7 @@ function setup(){
  const valley=addValley(T,scene,mesh,uniforms,render)
  let lastSize=''
  function render(){
-  if(typeof size!=='function'||typeof origin!=='function')return
+  if(!world3D||typeof size!=='function'||typeof origin!=='function')return
   const W=w(),H=h(),D=size()*scale,[ox,oy]=origin(),cx=x+(ox+size()/2)*scale,cy=y+(oy+size()/2)*scale
   const hash=W+'x'+H
   if(hash!==lastSize){renderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio));renderer.setSize(W,H,false);lastSize=hash}
@@ -257,11 +258,12 @@ function setup(){
   step(start)
  }
  world3D={render,screen,grade,weather,anchor:valley.anchor,clearance:valley.clearance,detailHit:valley.hit,hollows:valley.hollows,setNight}
- const show=()=>{$('land').style.display='none';el.hidden=false;requestAnimationFrame(()=>{if(typeof size==='function'&&typeof draw==='function')render()})}
+ const show=()=>{if(!world3D)return;$('land').style.display='none';el.hidden=false;requestAnimationFrame(()=>{if(world3D&&typeof size==='function'&&typeof draw==='function')render()})}
  art.addEventListener('load',()=>{tex.needsUpdate=true;show()})
  if(art.complete&&art.naturalWidth)show()   // если фактура ещё не пришла, оставляем бумагу, а не чёрный кусок
  previousTilt=tilt
 }
+function activateRelief(){
 try{setup()}catch(error){console.warn(error);world3D=null}
 if(world3D){
  art.onload=()=>{}
@@ -270,4 +272,8 @@ if(world3D){
   return [.5+dx*Math.cos(r)-dy*Math.sin(r),.5+(dx*Math.sin(r)+dy*Math.cos(r))*Math.cos(a)-Math.sin(a)*(elevation(u,v)-.033)]
  }
  paintTerrain=()=>{world3D.render();previousTilt=tilt}
+ document.documentElement.classList.remove('flat')
 }else{document.documentElement.classList.add('flat')}
+
+}
+if(typeof atlasPreview==='undefined')activateRelief()

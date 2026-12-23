@@ -519,7 +519,7 @@ function painting(g,stag,roll,people,water,reduce){
   g.globalAlpha=clamp(a);g.drawImage(src,u*q,v*q,cw*q,ch*q,x,y,w,h);g.globalAlpha=1
  }
  function reflect(src,crop,x,y,w,h,a,t){
-  const [u,v,cw,ch]=crop,q=src.naturalWidth/1774
+  const [u,v,cw,ch]=crop,q=src.naturalWidth?src.naturalWidth/1774:1
   if(a<.003)return
   // Единая отражённая поверхность. Внутри каждой полосы строки тоже идут в обратном порядке.
   const bands=20
@@ -557,6 +557,37 @@ function painting(g,stag,roll,people,water,reduce){
   shade(x,y,r*1.56,r*1.56,a,'#ffd472','screen')
   g.globalAlpha=clamp(a);g.fillStyle='#ffedb9';g.beginPath();g.ellipse(x,y,r*.2,r*.27,0,0,TAU);g.fill();g.globalAlpha=1
  }
+ // На берегу отец в человеческом облике. В воде из тех же рукавов тянутся
+ // руки мертвеца, а вместо колен остаётся шлейф расходящейся по воде туши.
+ let spirit
+ function riverSpirit(man){
+  if(spirit)return spirit
+  const c=document.createElement('canvas'),p=c.getContext('2d')
+  c.width=220;c.height=162;p.scale(2,2)
+  const ink=(path,colour,alpha=1)=>{
+   p.globalAlpha=alpha;p.fillStyle=colour;p.fill(new Path2D(path))
+  }
+  const mist=p.createLinearGradient(0,20,0,81)
+  mist.addColorStop(0,'#191919');mist.addColorStop(.51,'#313131bd');mist.addColorStop(1,'#64646400')
+  ink('M32 22 Q29 2 47 1 C61 1 57 16 70 23 Q86 33 104 27 Q98 34 79 32 C84 43 107 45 110 38 Q108 54 88 47 C69 41 83 63 108 69 Q79 67 72 56 C62 54 69 75 84 80 Q57 77 50 53 Q51 69 35 76 Q49 54 32 48 L25 58 Q27 44 17 36 L14 27 Q29 27 32 22',mist)
+  // Сохраняем складки исходной акварели в тёмном силуэте.
+  const [u,v,w,h]=man,q=people.naturalWidth/1774
+  p.globalCompositeOperation='source-atop';p.globalAlpha=.93
+  p.drawImage(people,u*q,v*q,w*q,h*q,0,0,110,81)
+  p.globalAlpha=.45;p.drawImage(silk,-26,14,183,45);p.drawImage(silk,-13,28,141,52)
+  p.globalCompositeOperation='source-over'
+  ink('M39 24 C50 39 61 24 74 42 Q55 30 47 46 Q45 37 39 24 M54 10 C66 18 77 19 89 14 Q69 26 54 10 M31 37 Q37 53 24 68 Q32 57 31 37',mist,.7)
+  ink('M41 10 C52 5 66 29 81 20 Q73 30 53 16 M12 35 Q24 32 30 62 Q23 35 12 35 M53 25 C78 29 47 61 88 72 C47 68 75 37 53 25 M47 30 Q82 43 90 61 Q72 42 47 30 M46 31 Q60 62 32 79 Q61 58 46 31',mist,.65)
+  p.globalCompositeOperation='destination-out';p.globalAlpha=.43
+  p.drawImage(silk,-24,36,167,42);p.drawImage(silk,-14,9,147,25)
+  p.globalCompositeOperation='source-over'
+  ink('M18 28 L10 27 L6 24 L7 28 L1 29 L6 30 L2 32 Q10 33 18 31 M22 36 L13 35 L9 33 L11 36 L6 38 Q13 39 21 38',mist)
+  // Светлый профиль черепа выглядывает из-под капюшона.
+  ink('M31 13 Q31 0 46 3 C58 5 54 18 48 18 L45 21 L43 20 L41 26 L33 25 L33 21 L30 19 Z','#faf9f2')
+  ink('M30 12 Q36 10 34 15 Q32 19 30 18 M37 13 C48 7 48 18 43 18 Q38 19 37 13 M35 16 L37 21 L33 20 M41 21 L47 19 L44 24 L40 25 Z M35 23 L35 26 L36 26 M38 23 L38 26 L39 26','#191919')
+  spirit=c
+  return c
+ }
  function family(f,t,a,cue,age){
   if(a+cue<.002)return
   const {x,y,size}=riverMeeting(f)
@@ -587,7 +618,7 @@ function painting(g,stag,roll,people,water,reduce){
    const near=reflection*(.62+.38*touch)
    haze(-3,h*.48,256,h*1.35,reflection*.77,wash)
    reflect(people,mother,-99+step,5,100,h,near*.84,t)
-   reflect(people,man,knee-58-10*touch,6,110,h*.81,near,t)
+   if(near>.003)reflect(riverSpirit(man),[0,0,220,162],knee-58-10*touch,6,110,h*.88,near*.9,t)
    const pool=age-1.97
    if(pool>0&&pool<2.1)wave(0,h*.5+4,4+31*pool,reflection*ease(pool/.25)*ease(1-pool/2.1))
    // Отец опирается на колено и склоняется к ладони ребёнка.
@@ -857,7 +888,7 @@ function mountMounds(canvas,art,reduce){
  const model=veil(),s=model.s,atlas=document.createElement('canvas'),paper=atlas.getContext('2d')
  const calm=(navigator.hardwareConcurrency||6)<=4||navigator.deviceMemory<=4||navigator.connection?.saveData
  const layers=['Роща','Берега','Возвращение','Переправа'].map(name=>{
-  const img=new Image();img.decoding='async';img.src='Арт/'+name+'.webp?v=shucbcd6a582b';return img
+  const img=new Image();img.decoding='async';img.src='Арт/'+name+'.webp?v=shue4bf5cc370';return img
  })
  const paint=painting(g,...layers,reduce)
  let on=false,gone=false,f,ratio=1,last=0,raf=0,pointer=null,quiet=false,ready=false,guideAt=0

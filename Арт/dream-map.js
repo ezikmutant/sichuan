@@ -383,8 +383,27 @@ function dreamMap(root){
    lighting(performance.now());r.render(s,cam);effects(uniforms.time.value)
   }
  }
- board.style.backgroundImage='url('+dreamInk+')'
- try{webgl()}catch(e){angle=0;console.warn('Плоская карта Мира Снов',e)}
+ let canEnhance=typeof atlasPreview==='undefined'
+ function addDreamRelief(){
+  if(!canEnhance||!window.THREE||!document.body.hasAttribute('data-dream')||paint)return
+  canEnhance=false
+  try{webgl()}catch(e){angle=0;console.warn('Плоская карта Мира Снов',e)}
+ }
+ if(typeof atlasPreview==='undefined'){
+  board.style.backgroundImage='url('+dreamInk+')'
+  addDreamRelief()
+ }else{
+  board.style.backgroundImage='url('+atlasPreview.dream+')'
+  const full=new Image()
+  full.onload=()=>{
+   canEnhance=true
+   board.style.backgroundImage='url("'+full.src+'")'
+   addDreamRelief()
+  }
+  if(localAtlas)addLayer('Арт/dream-ink.js').then(()=>{full.src=dreamInk}).catch(()=>{})
+  else{window.dreamInk='Арт/dreamInk.webp';full.src=dreamInk}
+  window.addEventListener('atlas-three',()=>{if(full.naturalWidth)addDreamRelief()},{once:true})
+ }
  function resumeDream(){
   if(!frame && !reduced.matches && document.body.hasAttribute('data-dream'))frame=requestAnimationFrame(tick)
  }
@@ -420,7 +439,7 @@ function dreamMap(root){
  }
  root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>fingers.delete(e.pointerId)
  new ResizeObserver(()=>{measure();layout()}).observe(root)
- return {show(p){active=p;layout(p);resumeDream()},
+ return {show(p){active=p;addDreamRelief();layout(p);resumeDream()},
   control(b){
    if(b.id==='theme')return requestAnimationFrame(()=>layout())
    if(b.id==='flat'||b.id==='vol'){
