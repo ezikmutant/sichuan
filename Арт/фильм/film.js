@@ -225,6 +225,7 @@
   if(!sheets[i]){
    const img=new Image()
    img.onload=()=>{if(movie.open)draw()}
+   if(!i)img.fetchPriority='high'
    sheets[i]=img
    img.src=root+(i+1)+'.webp'
   }
@@ -232,16 +233,25 @@
  }
  let time=0,playing=false,started=false,raf=0,last=0,mute=true,sound=null
  const musicSrc=(studio?'музыка/':'Арт/фильм/музыка/')+'музыка-150-сведённая.m4a'
- const music=new Audio(musicSrc)
- music.preload='auto';music.volume=0;window.__music=music
+ const music=new Audio()
+ music.preload='none';music.volume=0;music.muted=true;window.__music=music
+ let duckTimer
  const MUSIC=.34,MUSIC_DUCK=.16
  function musicSync(){
+  const audible=movie.open&&playing&&!mute
+  music.muted=!audible
+  if(!audible){
+   music.volume=0
+   if(!music.paused)music.pause()
+   return
+  }
+  if(!music.src)music.src=musicSrc
   const want=Math.min(time,149.9)
   if(Math.abs(music.currentTime-want)>.3){try{music.currentTime=want}catch{}}
-  if(playing&&!mute){music.volume=MUSIC;if(music.paused)music.play().catch(()=>{})}
-  else{music.volume=0;if(!music.paused)music.pause()}
+  music.volume=MUSIC
+  if(music.paused)music.play().catch(()=>{})
  }
- document.addEventListener('pointerdown',()=>{if(playing&&!mute&&music.paused)music.play().catch(()=>{})})
+ document.addEventListener('pointerdown',()=>{if(movie.open&&playing&&!mute&&music.paused)musicSync()})
  const clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
  const layer=document.createElement('canvas'),b=layer.getContext('2d')
  const wash=document.createElement('canvas'),m=wash.getContext('2d')
@@ -415,7 +425,12 @@
   caption.style.opacity=0
   movie.style.opacity=1-smooth((time-total)/2)
   const sheetId=Math.floor(source(p.shot)/3),img=sheet(sheetId)
-  if(!img.naturalWidth)return
+  if(!img.naturalWidth){
+   // На медленной сети текст и выход доступны даже до первого рисунка.
+   g.clearRect(0,0,c.width,c.height)
+   caption.style.opacity=1-title
+   return
+  }
   if(end<cuts.length)sheet(Math.floor(source(cuts[end].shot)/3))
   const k=reduced.matches?1:smooth(age/Math.min([1.62,.76,1.8,1.93,.89,1.42,1.6,.9,.72,1.8,1.23,1.69,1.14,.91,1.24,1.6,1.25,1.53,.81,1.24,1.89][p.shot]??1.32,span*.42))
   if(first&&k<1&&started){
@@ -505,6 +520,7 @@
    if(!art[name]){
     const image=art[name]=new Image()
     image.onload=()=>{if(movie.open)draw()}
+    image.fetchPriority='low'
     image.src=root+'планы/'+name+'.webp'
    }
    return art[name].decode()
@@ -1147,7 +1163,7 @@
    if(i===cue)return
    cue=i
    if(i===18&&playing&&!mute){
-    music.volume=MUSIC_DUCK;setTimeout(()=>{if(playing&&!mute)music.volume=MUSIC},4200)
+    music.volume=MUSIC_DUCK;clearTimeout(duckTimer);duckTimer=setTimeout(()=>{if(playing&&!mute)music.volume=MUSIC},4200)
     // Одиночный удар погребального колокола.
     for(const f of [161,325,436,693,981,1537]){
      const osc=ac.createOscillator(),gain=ac.createGain()
@@ -1156,16 +1172,26 @@
      osc.connect(gain).connect(master);osc.start();osc.stop(now+4.5)
     }
    }
-  },level(v){output.gain.setTargetAtTime(v,ac.currentTime,.025)},close(){ac.close()},resume(){ac.resume()}}
+  },level(v){output.gain.setTargetAtTime(v,ac.currentTime,.025)},close(){return ac.close()},resume(){ac.resume()}}
+ }
+ // Музыка и эффекты используют разные проигрыватели. Оба принадлежат только открытому фильму.
+ function stopFilm(){
+  playing=false;mute=true
+  cancelAnimationFrame(raf);clearTimeout(duckTimer)
+  const effects=sound;sound=null
+  music.muted=true;music.pause();music.volume=0
+  if(music.src)try{music.currentTime=0}catch{}
+  icon()
+  try{effects?.close()?.catch(err=>console.warn('Звук фильма',err))}
+  catch(err){console.warn('Звук фильма',err)}
  }
  function close(){
   if(!movie.open)return
-  cancelAnimationFrame(raf);playing=false;sound?.close();sound=null
-  movie.close()
+  try{stopFilm()}finally{movie.close()}
   if(location.search!=='?film')try{localStorage.setItem(key,'1')}catch{}
  }
  function frame(now){
-  if(!playing)return
+  if(!movie.open||!playing)return
   time=Math.min(150,time+Math.max(0,now-last)/1000);last=now
   if(time>=150)return close()
   musicSync();draw();sound?.update();raf=requestAnimationFrame(frame)
@@ -1186,9 +1212,9 @@
  function open(){
   if(movie.open)return
   time=0;started=false;playing=false;movie.style.opacity=1;movie.classList.remove('running')
-  Promise.all(loadParts()).catch(err=>console.warn('Планы',err))
   movie.showModal();fit()
-  mute=true;icon();music.currentTime=0;toggle()
+  Promise.all(loadParts()).catch(err=>console.warn('Планы',err))
+  mute=true;icon();toggle()
  }
 
  // События панели не должны попадать в обработчик картины.
@@ -1236,7 +1262,10 @@
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,releaseVolume,true)
  movie.addEventListener('pointerdown',e=>{if(!group.contains(e.target))hideVolume(0)})
- movie.addEventListener('close',()=>{dragId=null;clearTimeout(hideTimer);group.classList.remove('expanded','byPointer')})
+ movie.addEventListener('close',()=>{
+  if(movie.open)return // закрытие предыдущего показа может прийти уже после повтора
+  if(playing||sound||!music.paused)stopFilm()
+  dragId=null;clearTimeout(hideTimer);group.classList.remove('expanded','byPointer')})
  volume.oninput=()=>{
   const value=volume.value+'%'
   volume.style.setProperty('--played',value)
@@ -1266,6 +1295,8 @@
   window.inkReady=Promise.all([...loadParts(),...Array.from({length:7},async(_,i)=>{const img=sheet(i);return img.decode()})])
   return
  }
+ addEventListener('pagehide',()=>{if(movie.open&&playing)toggle()})
+ addEventListener('hashchange',()=>{if(movie.open)close()})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)toggle()})
  addEventListener('resize',()=>{if(movie.open)fit()})
  document.getElementById('panel').addEventListener('click',e=>{if(e.target.closest('.filmPreview'))open()})
