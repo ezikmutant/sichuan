@@ -199,6 +199,24 @@ const vision=(()=>{
   const tagong=id==='tagong'
   let gorge=null,wind=null,sketch=null
   if(!tagong&&!shu&&!huang&&!chengdu&&!salt&&!tears)art.src=source
+  let memory=null,waiting=false
+  function syncLake(){
+   if(!lake||!alive)return
+   if(layout!=='moon'){
+    memory?.dispose();memory=null;resume();return
+   }
+   if(!ready||memory||waiting)return
+   if(window.mountLakeMemory){
+    memory=window.mountLakeMemory(box,art,reduce,()=>{if(alive&&ready)render(elapsed)},c)
+    fit();resume();return
+   }
+   waiting=true
+   const script=document.createElement('script')
+   script.src='Арт/lake-memory.js?v=lake10'
+   script.onload=()=>{waiting=false;script.remove();if(window.mountLakeMemory)syncLake()}
+   script.onerror=()=>{waiting=false;script.remove()}
+   document.head.append(script)
+  }
   let port=null,loading=false
   const lake=id==='jiuzhaigou',box=document.createElement('div')
   box.className='painted-scroll';box.setAttribute('aria-hidden','true')
@@ -231,6 +249,7 @@ const vision=(()=>{
    if(huang)syncHuang()
    if(shu)syncMounds()
    if(tagong)syncTagong()
+   if(lake)syncLake()
   }
   controls.firstChild.onclick=e=>{
    if(!e.target.dataset.layout||layout===e.target.dataset.layout)return
@@ -247,17 +266,7 @@ const vision=(()=>{
    details(g,id,t,still,ox,oy,unit,paint)
    g.restore()
    if(lake){
-    const line=Math.max(0,Math.round(oy+164*unit))
-    for(let y=line;y<h;y+=2){
-     const f=(y-line)/(h-line),dx=w*f*(.006*Math.sin(y*.15+t*2.6)+.004*Math.sin(y*.049-t*1.6))
-     g.drawImage(still,0,y,w,2,dx,y,w,2)
-    }
-    for(let i=0;i<4;i++){
-     const u=(t/5.5+i*.25)%1
-     g.beginPath();g.ellipse(ox+663*unit,oy+191*unit,122*unit*u,19*unit*u,0,0,Math.PI*2)
-     g.strokeStyle='rgba(255,230,159,'+(.43*Math.sin(Math.PI*u)*(1-u))+')'
-     g.lineWidth=h*.003;g.stroke()
-    }
+    memory?.draw(g)
    }else{
     g.save();g.globalCompositeOperation='screen';g.globalAlpha=id==='tears'||id==='emei'?0:.24
     for(let i=0;i<10;i++){
@@ -296,7 +305,7 @@ const vision=(()=>{
    const sw=Math.min(W,H*w/h,gorge?gorge.span(w/h,compact):W,frameRight?W*(1-subject)/(1-safe):W)
    const sh=sw*h/w
    const sx=gorge?gorge.left(sw,compact):frameRight?Math.min(W-sw,Math.max(0,W*subject-sw*safe)):Math.max(0,Math.min(W-sw,W*focus-sw*(compact?(lake?.41:.48):w<h?.5:lake?.565:.715)))
-   const sy=gorge?gorge.top(H,sh,box.clientHeight):(H-sh)*(frameRight?.96:id==='zigong'?.82:lake?.22:.42)
+   const sy=gorge?gorge.top(H,sh,box.clientHeight):(H-sh)*(frameRight?.96:id==='zigong'?.82:lake?.99:.42)
    unit=W*w/sw/(lake?960:480);ox=-sx*w/sw;oy=-(sy+3)*h/sh
    const tagongScale=(h-16*ratio)/490
    if(tagong&&document.body.hasAttribute('data-sheet')&&tagongScale>0&&w>W*tagongScale){
@@ -328,6 +337,7 @@ const vision=(()=>{
     const k=sketch.width/W
     ctx.drawImage(sketch,sx*k,(3+sy)*k,sw*k,sh*k,0,0,w,h)
    }else ctx.drawImage(art,sx,half*art.height/2+3+sy,sw,sh,0,0,w,h)
+   memory?.fit(ox,oy,unit,ratio)
    if(gorge)gorge.fit(ox,oy,unit*480/W,w,h)
    else{ctx.save();ctx.translate(ox,oy);ctx.scale(unit,unit);paint.clear(ctx);ctx.restore()}
    if(wind){
@@ -353,12 +363,12 @@ const vision=(()=>{
    cancelAnimationFrame(frame)
    wind?.enable(layout==='moon'&&alive&&!document.hidden)
    if(layout!=="moon"||!alive||!ready||document.hidden||(gorge&&!gorge.visible()))return
-   if(reduce.matches){if(gorge||wind)render(elapsed);return}
+   if(reduce.matches){if(gorge||wind||memory)render(elapsed);return}
    last=performance.now();frame=requestAnimationFrame(tick)
   }
   const observer=new ResizeObserver(fit);observer.observe(box)
   reduce.addEventListener('change',resume);document.addEventListener('visibilitychange',resume)
-  dispose=()=>{wind?.dispose();gorge?.dispose();port?.dispose();tint();cancelEvent?.();alive=false;cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
+  dispose=()=>{memory?.dispose();wind?.dispose();gorge?.dispose();port?.dispose();tint();cancelEvent?.();alive=false;cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
    reduce.removeEventListener('change',resume);document.removeEventListener('visibilitychange',resume)}
   const boats=new Image(),wheel=new Image(),stand=new Image()
 
@@ -600,7 +610,7 @@ function huangViewport(host){
   }
   change(layout)
   if(tagong||chengdu||salt||tears||huang||shu)return
-  Promise.all([art.decode(),id==='leshan'?boats.decode():null,id==='zigong'?Promise.all([wheel.decode(),stand.decode()]):null]).then(()=>{if(alive){paint=paintLayers(id,art,boats,wheel,stand);ready=true;fit();resume()}}).catch(()=>{if(alive){console.error('Не загружена панорама',file);change('scroll');focusPlace()}})
+  Promise.all([art.decode(),id==='leshan'?boats.decode():null,id==='zigong'?Promise.all([wheel.decode(),stand.decode()]):null]).then(()=>{if(alive){paint=paintLayers(id,art,boats,wheel,stand);ready=true;fit();resume();if(lake)syncLake()}}).catch(()=>{if(alive){console.error('Не загружена панорама',file);change('scroll');focusPlace()}})
  }
  return {inkSwitch,start,stop,has,width,layout:()=>layout,setLayout:m=>setLayout&&setLayout(m),onChange:f=>{onLayout=f}}
 })()
@@ -690,11 +700,6 @@ function details(g,id,t,still,ox,oy,k,paint){
  if(id==='jiuzhaigou'){
   silk(657,677,u=>135-8*u,6,1.9,2.4)
   silk(660,676,u=>130-7*u,3,1.2,2.4)
-  silk(663,680,u=>174-4*u,4,.9,2.4)
-  for(let i=0;i<58;i++){
-   const u=(t*.18+i*.381)%1,x=495+((i*.754)%1)*302+u*7,y=171+i*37%62
-   g.save();g.globalAlpha*=Math.sin(u*Math.PI)*.52;stroke(x,y,x+5*u,y-.4,'#f3fcf2',.45);g.restore()
-  }
  }else if(id==='yading'){
   ripple([[242,196],[297,187],[286,179],[333,172],[319,169],[435,171],[418,182],[396,200],[333,208],[302,222],[255,217]],237,167,439,224,112,.65)
  }else if(id==='leshan'){
