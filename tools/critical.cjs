@@ -9,6 +9,20 @@ const heavy = /(?:^|\/)(?:terrain-data\.js|three\.min\.js|(?:trees|paint|hidden|
 // Сетевых запросов за музыкой нет. Граф эффектов не подключён к динамикам.
 function silentTransport(phone) {
   if (phone) localStorage.setItem('sichuan-prologue-2', '1')
+  if (phone) {
+    // Поздний тап может пройти даже при скачке кнопки. Снимаем геометрию в момент показа.
+    const observer = new MutationObserver(records => {
+      if (!records.some(r => r.attributeName === 'data-boot' && r.target === document.documentElement)
+          || document.documentElement.hasAttribute('data-boot')) return
+      observer.disconnect()
+      const sheet = document.querySelector('aside')
+      window.firstFilmButton = {
+        moving:sheet.getAnimations().some(a => a.transitionProperty === 'height' && a.playState !== 'finished'),
+        top:document.querySelector('.filmPreview').getBoundingClientRect().top
+      }
+    })
+    observer.observe(document,{subtree:true,attributes:true,attributeFilter:['data-boot']})
+  }
   window.Audio = class {
     constructor(src) {
       Object.assign(this, {src, paused:true, muted:false, volume:1, currentTime:0, calls:0})
@@ -87,6 +101,12 @@ async function check(phone) {
     } else await visible('#atlasDock')
     await visible('.filmPreview')
     await page.waitForFunction(() => document.querySelectorAll('#marks .spot').length === 15)
+    if (phone) {
+      const first = await page.evaluate(() => window.firstFilmButton)
+      assert(first && !first.moving, 'При первом показе карты шторка движется под пальцем')
+      assert(Math.abs(first.top - (await page.locator('.filmPreview').boundingBox()).y) < 1,
+        'Кнопка «Смотреть фильм» сместилась до касания')
+    }
     await replay(() => hit('.exitFilm'))
 
     await mode(2)
