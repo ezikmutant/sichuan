@@ -124,7 +124,7 @@ const vision=(()=>{
   if(window.mountGorge)return Promise.resolve(window.mountGorge)
   if(!gorgeScript)gorgeScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/gorge.js?v=20261222path10'
+   script.src='Арт/gorge.js?v=20261225path11'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountGorge)gorgeScript=null
@@ -173,7 +173,7 @@ const vision=(()=>{
  function loadWind(){
   if(!breeze)breeze=new Promise(resolve=>{
    const s=document.createElement('script')
-   s.src='Арт/tagong-wind.js?v=wind15'
+   s.src='Арт/tagong-wind.js?v=wind16'
    s.onload=s.onerror=()=>{
     s.remove()
     if(!window.mountWind)breeze=null
@@ -183,20 +183,20 @@ const vision=(()=>{
   })
   return breeze
  }
- // Один запрос и при быстром уходе с тропы и возврате до загрузки модуля.
- let sistersScript
- function loadSisters(){
-  if(!sistersScript)sistersScript=new Promise(resolve=>{
+ // При быстром возврате к тому же листу не запрашиваем модуль повторно.
+ const modules=new Map()
+ function loadSheet(name,src){
+  if(!modules.has(name))modules.set(name,new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/sisters.js?v=snow2'
+   script.src=src
    script.onload=script.onerror=()=>{
     script.remove()
-    if(!window.mountSisters)sistersScript=null
-    resolve(window.mountSisters)
+    if(!window[name])modules.delete(name)
+    resolve(window[name])
    }
    document.head.append(script)
-  })
-  return sistersScript
+  }))
+  return modules.get(name)
  }
  function stop(){dispose?.();dispose=null;setLayout=null}
  function start(id,mode){
@@ -212,7 +212,9 @@ const vision=(()=>{
   const huang=id==='huanglong'
   const tears=id==='tears'
   const tagong=id==='tagong'
-  const mountain=id==='siguniang'
+  const sheet=id==='siguniang'?['mountSisters','Арт/sisters.js?v=snow2']:
+   id==='gongga'?['mountGongga','Арт/gongga.js?v=rope7']:
+   id==='kangding'?['mountKangding','Арт/kangding.js?v=pass8']:null
   let gorge=null,wind=null,sketch=null
   if(!tagong&&!shu&&!huang&&!chengdu&&!salt&&!tears)art.src=source
   let memory=null,waiting=false
@@ -233,21 +235,21 @@ const vision=(()=>{
    script.onerror=()=>{waiting=false;script.remove()}
    document.head.append(script)
   }
-  let sisters=null
-  function syncSisters(){
+  let sheetScene=null
+  function syncSheet(){
    if(!alive)return
    if(layout!=='moon'){
-    sisters?.dispose();sisters=null;resume();return
+    sheetScene?.dispose();sheetScene=null;resume();return
    }
-   if(sisters||waiting)return
-   // Запрашиваем вместе с пейзажем. При сбое остаётся исходная панорама со снегом.
-   if(!window.mountSisters){
+   if(sheetScene||waiting)return
+   // Без модуля остаётся обычная панорама со снегом или быстрым течением.
+   if(!window[sheet[0]]){
     waiting=true
-    loadSisters().then(mount=>{waiting=false;if(mount)syncSisters()})
+    loadSheet(...sheet).then(mount=>{waiting=false;if(mount)syncSheet()})
     return
    }
    if(!ready)return
-   sisters=window.mountSisters(box,art,reduce,()=>{if(alive&&sisters&&layout==='moon')render(elapsed)},c)
+   sheetScene=window[sheet[0]](box,art,reduce,()=>{if(alive&&sheetScene&&layout==='moon')render(elapsed)},c)
    fit();resume()
   }
   let port=null,loading=false
@@ -283,7 +285,7 @@ const vision=(()=>{
    if(shu)syncMounds()
    if(tagong)syncTagong()
    if(lake)syncLake()
-   if(mountain)syncSisters()
+   if(sheet)syncSheet()
   }
   controls.firstChild.onclick=e=>{
    if(!e.target.dataset.layout||layout===e.target.dataset.layout)return
@@ -292,13 +294,15 @@ const vision=(()=>{
   let frame=0,last=0,elapsed=0,w=0,h=0,alive=true,ready=false
   let ox=0,oy=0,unit=1,paint
   function render(t){
+   if(sheetScene?.playing?.()){sheetScene.draw(g,t);return}
    if(wind){wind.draw(t);return}
    if(gorge?.playing()){gorge.draw(g,t);return}
    g.drawImage(still,0,0)
    if(gorge){gorge.draw(g,t);return}
    g.save();g.translate(ox,oy);g.scale(unit,unit)
-   details(g,id,t,still,ox,oy,unit,paint)
+   if(!sheetScene||id!=='kangding'&&id!=='gongga')details(g,id,t,still,ox,oy,unit,paint)
    g.restore()
+   if(sheetScene&&id==='gongga'){sheetScene.draw(g,t);return}
    if(lake){
     memory?.draw(g)
    }else{
@@ -311,7 +315,7 @@ const vision=(()=>{
      g.fillStyle=mist;g.fillRect(-1,-1,2,2);g.restore()
     }
     g.restore()
-    if(sisters){sisters.draw(g,t);return}
+    if(sheetScene){sheetScene.draw(g,t);return}
     if(id!=='emei'){atmosphere(g,id,t,w,h);return}
     for(let i=0;i<19;i++){
      const u=(i*.618+t*(.07+.022*Math.cos(i)))%1
@@ -337,15 +341,17 @@ const vision=(()=>{
    const compact=box.clientWidth<innerWidth-1||box.clientHeight<innerHeight-1
    const frameRight=!compact&&subject&&innerWidth>900&&w>h&&layout==='moon'
    const safe=frameRight?Math.max(.62,view.getBoundingClientRect().left/innerWidth-.024):1
-   // Сёстры задают кадр в пикселях целого листа, с учётом полей по 3 px.
-   const crop=sisters?.frame(w,h,ratio,compact)
+   // Кадр в пикселях целого листа, с учётом полей по 3 px.
+   const crop=sheetScene?.frame(w,h,ratio,compact)
    const sw=crop?.sw??Math.min(W,H*w/h,gorge?gorge.span(w/h,compact):W,frameRight?W*(1-subject)/(1-safe):W)
    const sh=sw*h/w
    const sx=crop?crop.sx:gorge?gorge.left(sw,compact):frameRight?Math.min(W-sw,Math.max(0,W*subject-sw*safe)):Math.max(0,Math.min(W-sw,W*focus-sw*(compact?(lake?.41:.48):w<h?.5:lake?.565:.715)))
    const sy=crop?crop.sy-3:gorge?gorge.top(H,sh,box.clientHeight):(H-sh)*(frameRight?.96:id==='zigong'?.82:lake?.99:.42)
    unit=W*w/sw/(lake?960:480);ox=-sx*w/sw;oy=-(sy+3)*h/sh
    const tagongScale=(h-16*ratio)/490
-   if(tagong&&document.body.hasAttribute('data-sheet')&&tagongScale>0&&w>W*tagongScale){
+   if(sheetScene?.background){
+    sheetScene.background(ctx,ox,oy,unit)
+   }else if(tagong&&document.body.hasAttribute('data-sheet')&&tagongScale>0&&w>W*tagongScale){
     // Низкий экран. Оставляем тропу над шторкой, продолжаем слева чистую бумагу.
     const leaf=sketch||art,k=tagongScale,r=leaf.width/W
     ox=w-W*k;oy=-70*k;unit=W*k/480
@@ -375,7 +381,7 @@ const vision=(()=>{
     ctx.drawImage(sketch,sx*k,(3+sy)*k,sw*k,sh*k,0,0,w,h)
    }else ctx.drawImage(art,sx,half*art.height/2+3+sy,sw,sh,0,0,w,h)
    memory?.fit(ox,oy,unit,ratio)
-   sisters?.fit(ox,oy,unit,ratio,ctx)
+   sheetScene?.fit(ox,oy,unit,ratio,ctx)
    if(gorge)gorge.fit(ox,oy,unit*480/W,w,h)
    else{ctx.save();ctx.translate(ox,oy);ctx.scale(unit,unit);paint.clear(ctx);ctx.restore()}
    if(wind){
@@ -393,7 +399,7 @@ const vision=(()=>{
    }
   }
   function tick(now){
-   if(now-last>=(wind||sisters?30:river?32:id==='kangding'||id==='zigong'?15:50)){elapsed+=Math.min(id==='kangding'?42:100,now-last)/1000;last=now;render(elapsed)}
+   if(now-last>=(wind||sheetScene?30:river?32:id==='kangding'||id==='zigong'?15:50)){elapsed+=Math.min(id==='kangding'?42:100,now-last)/1000;last=now;render(elapsed)}
    frame=requestAnimationFrame(tick)
   }
   function resume(){
@@ -401,12 +407,12 @@ const vision=(()=>{
    cancelAnimationFrame(frame)
    wind?.enable(layout==='moon'&&alive&&!document.hidden)
    if(layout!=="moon"||!alive||!ready||document.hidden||(gorge&&!gorge.visible()))return
-   if(reduce.matches){if(gorge||wind||memory||sisters)render(elapsed);return}
+   if(reduce.matches){if(gorge||wind||memory||sheetScene)render(elapsed);return}
    last=performance.now();frame=requestAnimationFrame(tick)
   }
   const observer=new ResizeObserver(fit);observer.observe(box)
   reduce.addEventListener('change',resume);document.addEventListener('visibilitychange',resume)
-  dispose=()=>{sisters?.dispose();memory?.dispose();wind?.dispose();gorge?.dispose();port?.dispose();tint();cancelEvent?.();alive=false;cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
+  dispose=()=>{sheetScene?.dispose();memory?.dispose();wind?.dispose();gorge?.dispose();port?.dispose();tint();cancelEvent?.();alive=false;cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
    reduce.removeEventListener('change',resume);document.removeEventListener('visibilitychange',resume)}
   const boats=new Image(),wheel=new Image(),stand=new Image()
 
@@ -580,7 +586,7 @@ function huangViewport(host){
   async function syncGorge(){
    if(!alive)return
    if(layout!=='moon'){gorge?.close();resume();return}
-   if(ready){fit();resume();return}
+   if(ready){gorge?.enter?.();fit();resume();return}
    if(loading)return
    loading=true
    const poster='67% center / cover no-repeat url(data:image/webp;base64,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)'
@@ -651,8 +657,8 @@ function huangViewport(host){
   Promise.all([art.decode(),id==='leshan'?boats.decode():null,id==='zigong'?Promise.all([wheel.decode(),stand.decode()]):null]).then(()=>{
    if(!alive)return
    paint=paintLayers(id,art,boats,wheel,stand);ready=true
-   if(mountain&&window.mountSisters)syncSisters()
-   if(!sisters){fit();resume()}
+   if(sheet&&window[sheet[0]])syncSheet()
+   if(!sheetScene){fit();resume()}
    if(lake)syncLake()
   }).catch(()=>{if(alive){console.error('Не загружена панорама',file);change('scroll');focusPlace()}})
  }

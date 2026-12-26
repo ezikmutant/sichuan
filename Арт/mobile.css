@@ -101,12 +101,12 @@ body[data-sheet][data-mini-hidden][data-layout=moon] #miniToggle{right:var(--edg
 body[data-sheet][data-mini-hidden][data-layout=moon] #view,body[data-sheet][data-mini-hidden][data-layout=moon]::after{visibility:hidden}
 body[data-sheet=full]:not(:has(.pulling)) :is(#view,nav,.atlasModes,#miniToggle),body[data-sheet=full]:not(:has(.pulling))::after{visibility:hidden}
 @media(max-height:540px) and (orientation:landscape){
- /* В Тагуне правая часть тропы нужна для касаний. Мини-карта уходит на свободное поле. */
- html body[data-sheet][data-place=tagong][data-layout=moon] #view,
- html body[data-sheet][data-place=tagong][data-layout=moon]::after{left:var(--edge);right:auto}
- body[data-sheet][data-place=tagong][data-layout=moon] #miniToggle{left:calc(var(--edge) + var(--mw) - 5px);right:auto}
- body[data-sheet][data-place=tagong][data-layout=moon][data-mini-hidden] #miniToggle{left:var(--edge)}
- body[data-sheet][data-place=tagong][data-layout=moon] #miniToggle svg{scale:-1 1}
+ /* Открываем тропу в Тагуне и хвост дракона в Гунгашане. Мини-карта уходит на свободное поле. */
+ html body[data-sheet]:is([data-place=tagong],[data-place=gongga])[data-layout=moon] #view,
+ html body[data-sheet]:is([data-place=tagong],[data-place=gongga])[data-layout=moon]::after{left:var(--edge);right:auto}
+ body[data-sheet]:is([data-place=tagong],[data-place=gongga])[data-layout=moon] #miniToggle{left:calc(var(--edge) + var(--mw) - 5px);right:auto}
+ body[data-sheet]:is([data-place=tagong],[data-place=gongga])[data-layout=moon][data-mini-hidden] #miniToggle{left:var(--edge)}
+ body[data-sheet]:is([data-place=tagong],[data-place=gongga])[data-layout=moon] #miniToggle svg{scale:-1 1}
  body[data-sheet]{--middle:calc(var(--dock) + 100px);--peek:calc(var(--dock) + 62px);--dock:calc(48px + env(safe-area-inset-bottom))}
  html body[data-sheet] nav #compass{top:var(--rail);right:calc(var(--edge) + 52px)}
  html body[data-sheet] nav .reset{top:calc(var(--rail) + 44px);right:calc(var(--edge) + 52px)}

@@ -1082,15 +1082,15 @@ function phase(name,delay=0){
  stillStep(delay,name==='retry'?retryDelay-sealDuration:0)
  Object.assign(call.dataset,{phase:name,round:turn.round+1,steps:turn.count,won:turn.won})
  const order=songs[turn.round].map(where).join(', ')
- live.textContent=({cue:'Запомни порядок взмахов',reply:'Нажимай на флажки. '+order,
-  retry:'Ошибка. Этот раунд начнётся заново с другой комбинацией.',solved:'Восемь раундов пройдены. От ламп над долиной поднимаются восемь огней. Чтобы начать заново, коснись красной ленты.'})[name]||''
+ live.textContent=({cue:'Запомните порядок взмахов',reply:'Нажимайте на флажки. '+order,
+  retry:'Ошибка. Этот раунд начнётся заново с другой комбинацией.',solved:'Восемь раундов пройдены. От ламп над долиной поднимаются восемь огней. Чтобы начать заново, коснитесь красной ленты.'})[name]||''
  call.setAttribute('aria-disabled',String(name==='retry'))
  call.style.cursor=name==='retry'?'default':'pointer'
  call.classList.remove('ready')
- call.setAttribute('aria-label',name==='solved'?'Начать заново':name==='idle'?'Сыграть с ветром. Красная лента на ступе. Повтори порядок на двух гирляндах':'Показать порядок заново')
+ call.setAttribute('aria-label',name==='solved'?'Начать заново':name==='idle'?'Сыграть с ветром. Красная лента на ступе. Повторите порядок на двух гирляндах':'Показать порядок заново')
  for(const r of ropes){
   const label=r.side<0?'Левая гирлянда':'Правая гирлянда'
-  r.el.setAttribute('aria-label',label+(answering()?'. Нажми один раз, чтобы ответить':'. Удерживай и отпусти, чтобы поднять ветер'))
+  r.el.setAttribute('aria-label',label+(answering()?'. Нажмите один раз, чтобы ответить':'. Удерживайте и отпустите, чтобы поднять ветер'))
   r.el.setAttribute('aria-disabled',String(locked()))
   r.el.style.cursor=locked()?'default':answering()?'pointer':'grab'
  }
@@ -1264,10 +1264,10 @@ function trace(){
 function prompt(){
  const {phase:p,count,round,beat}=turn
  if(round!==0)return ''
- if(p==='cue'&&beat>=0)return clock-turn.early<.88?'Сначала посмотри':'Запомни порядок'
+ if(p==='cue'&&beat>=0)return clock-turn.early<.88?'Сначала посмотрите':'Запомните порядок'
  if(!answering())return ''
- if(press)return 'Отпусти флажки'
- return count&&expected()===songs[round][count-1]?'Ещё раз':'Нажми на флажки'
+ if(press)return 'Отпустите флажки'
+ return count&&expected()===songs[round][count-1]?'Ещё раз':'Нажмите на флажки'
 }
 // В ответе подсказка есть только в учебном раунде.
 function signal(){

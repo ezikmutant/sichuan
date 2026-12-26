@@ -1136,12 +1136,14 @@ function trailPainter(f,art,shore,ratio){
   if(!reduced){squall(g,s,t);glance(g,s,t)}
   if(s.gust<0&&(s.drag||s.target>s.shade+.005))rings(g,lead.x,lead.y,10+6*cos(t*5),.92)
   if(s.gust<0&&s.fall<0&&s.finish<0&&(!s.drag||s.lag>.9)&&s.target<1&&wind<.76&&(storm<.35||s.lag>.9||s.rest>3.1)){
-   const phase=s.lag>.9?(s.lag-.41)%7:(s.rest+(s.target<.001?-1.26:s.lost>.25?-1.16:-3.75))%9
-   const u=reduced?.42:ease((phase-.84)/1.8)
+   // В начале ведём по воде дважды. При первом продвижении уступаем место игроку.
+   const first=s.target<.001&&s.lag<=.9
+   const phase=first?s.rest%10:s.lag>.9?(s.lag-.41)%7:(s.rest+(s.lost>.25?-1.16:-3.75))%9
+   const u=reduced?.42:first?ease((phase-.36)/1.81)*(1-ease((phase-2.28)/.66))+ease((phase-3.1)/1.82):ease((phase-.84)/1.8)
    const bend=s.target>=.25&&s.target<.392||s.target>=.708&&s.target<.836
    const goal=Math.min(s.barrier,s.target+(bend?.065:s.target<.001?.059:s.lost>.45?.023:.039))
    const p=where(s.target+u*(goal-s.target),true)
-   const alpha=reduced?.93:ease((phase-.64)/.43)*(1-ease((phase-2.95)/.65))
+   const alpha=reduced?.93:first?(s.rest<.4?1:ease(phase/.4))*(1-ease((phase-5.3)/.7)):ease((phase-.64)/.43)*(1-ease((phase-2.95)/.65))
    if(alpha>0){
     rings(g,p.x,p.y,8+u*7,.82*alpha)
     g.save();g.translate(p.x,p.y-4);g.rotate(-2.87)
@@ -1812,6 +1814,7 @@ function mountGorge(art,box,canvas,reduce,resume,redraw){
  box.append(pilgrim)
  let ox=0,oy=0,k=1,w=0,h=0,wide=0,tall=0,last=0,down=null,px=0,py=0
  const auto=!gorgeAwake
+ let entered=0
  const visible=()=>!body.hasAttribute('data-page')&&body.dataset.sheet!=='full'
  const observer=new MutationObserver(()=>{down=null;if(!visible())scenery.reset();resume()})
  observer.observe(body,{attributes:true,attributeFilter:['data-sheet','data-page']})
@@ -1938,13 +1941,11 @@ function mountGorge(art,box,canvas,reduce,resume,redraw){
   scenery.paint(g,t,still)
   g.restore()
   if(!still)rainField(g,t,.13,0,0,opening)
-  // На телефоне первый жест виден вместе с картиной. Как у ворота
-  // в Цзыгуне, даём его рассмотреть и затем оставляем время на чтение.
-  const mobile=body.dataset.sheet!==undefined
-  const cue=t%(mobile?25:13)
-  const enter=mobile?(t<.47?1:fade(cue,0,.47)):fade(cue,2.87,3.54)
-  const leave=mobile?fade(cue,6.95,7.67):fade(cue,6.62,7.44)
-  const alpha=still?.93:enter*(1-leave)
+  // Над шляпой с первого кадра. Пока читатель смотрит на текст, рука
+  // успевает исчезнуть на восемь секунд и затем показывает жест ещё раз.
+  const age=t-entered,first=age<18,phase=age%18
+  const alpha=still?.93:first?1-fade(age,9.3,10):
+   fade(phase,0,.42)*(1-fade(phase,6.3,7))
   if(alpha>0&&!game.visited()&&!scenery.active(t)){
    const hat=(oy+619*k)*tall/h
    g.save();g.scale(w/wide,h/tall)
@@ -1953,7 +1954,7 @@ function mountGorge(art,box,canvas,reduce,resume,redraw){
    trailHand(g,0,0,wide<590?.83:1,alpha);g.restore()
   }
  }
- return {draw,fit,top,span,left,visible,dispose,playing:game.playing,close:game.close}
+ return {draw,fit,top,span,left,visible,dispose,enter(){entered=last},playing:game.playing,close:game.close}
 }
 
 return Object.assign(mountGorge,{road:tearRoad})
