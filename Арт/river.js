@@ -196,10 +196,10 @@ controls.innerHTML=`<style>
 }
 @media(max-width:360px){.chengdu-door.compact .speak{transform:translate(-35%,-100%);font-size:16px!important}}
 .chengdu-door .speak svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
-.chengdu-door .leave{font:16px Georgia,serif}
+:where(.chengdu-door) .leave{font:16px Georgia,serif;background:#f8f2e5f2}
 .chengdu-door .answers{display:flex;gap:12px;animation:chengdu-result .38s ease-out both}
 .chengdu-door .answers button{font:19px Georgia,serif;min-width:132px;padding:5px 18px;min-height:46px;color:#fff4dc;isolation:isolate;white-space:nowrap;touch-action:manipulation}
-.chengdu-door :is(.leave,.step-in,.stay,.end)::before{position:absolute;content:'';inset:0;z-index:-1;background:linear-gradient(114deg,#f6f1e7f2,#f3ede0 64%,#f0e9d8e6);clip-path:polygon(0 2%,5% 3%,9% 1%,22% 3%,39% 0,58% 2%,66% 0,93% 2%,100% 1%,99% 16%,100% 28%,99.2% 48%,100% 74%,99% 90%,99.5% 99%,88% 98%,74% 100%,52% 98%,38% 100%,25% 98%,15% 100%,0 98%,1% 83%,0 74%,.9% 56%,0 33%,1% 22%)}
+.chengdu-door :is(.step-in,.stay,.end)::before{position:absolute;content:'';inset:0;z-index:-1;background:linear-gradient(114deg,#f6f1e7f2,#f3ede0 64%,#f0e9d8e6);clip-path:polygon(0 2%,5% 3%,9% 1%,22% 3%,39% 0,58% 2%,66% 0,93% 2%,100% 1%,99% 16%,100% 28%,99.2% 48%,100% 74%,99% 90%,99.5% 99%,88% 98%,74% 100%,52% 98%,38% 100%,25% 98%,15% 100%,0 98%,1% 83%,0 74%,.9% 56%,0 33%,1% 22%)}
 .chengdu-door .answers button::before{background:linear-gradient(116deg,#80222b,#641123 45%,#862c31)}
 .chengdu-door .end{padding:18px 26px 8px;box-sizing:border-box;font:17px/1.34 Georgia,serif;max-width:510px;animation:chengdu-result .64s ease-out both}
 .chengdu-door .end::before{background:linear-gradient(110deg,#f3eadb,#faf4e9 59%,#eadfcf)}
@@ -209,7 +209,7 @@ controls.innerHTML=`<style>
 .chengdu-door .words{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
 body[data-chengdu-door] #view,body[data-chengdu-door] #view *,body[data-chengdu-door] #miniToggle,body[data-chengdu-door]::after{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 @keyframes chengdu-result{from{opacity:0}to{opacity:1}}
-.chengdu-door.compact .leave{font-size:14px;min-height:34px;padding:3px 9px}
+:where(.chengdu-door.compact) .leave{font-size:14px;min-height:34px;padding:3px 9px}
 .chengdu-door.compact .answers{gap:8px}
 .chengdu-door.compact .answers button{min-height:44px;font-size:17px;min-width:111px;padding:5px 10px}
 .chengdu-door.compact .speak{font-size:18px;padding:9px 16px 24px}
@@ -236,7 +236,7 @@ body[data-sheet] .chengdu-door .again{min-height:48px;min-width:120px}
 }
 @media(prefers-reduced-motion:reduce){.chengdu-door :is(.end,.answers){animation:none}}
 </style>
-<button class="leave">← К реке</button>
+<button type="button" class="leave panorama-exit">← К реке</button>
 <div class="speak" hidden>
 <svg viewBox="0 0 200 68" preserveAspectRatio="none" aria-hidden="true">
 <path d="M25 2 Q50 -.2 88 1.6 Q155 0 178 3 C208 6 205 46 178 47 Q147 49 90 48 Q87 59 70 68 Q76 57 73 48 Q43 49 19 46 C-5 43 -7 5 25 2Z" fill="#fff9eb" stroke="#674a3a" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
@@ -777,7 +777,7 @@ function draw(g){
  }
  controls.classList.toggle('compact',compact);controls.classList.toggle('low',low)
  const offset=W-w
- place(back,offset+(compact?10:21),atlas?(w<690&&top>8?top+3:low?6:34):13)
+ place(back,offset+12,12)
   // Кончик реплики находится в глубине проёма при любом размере окна.
  place(speak,bx+(854-768)*s,by+(439-512)*s)
  if(!speak.hidden){

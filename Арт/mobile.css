@@ -157,7 +157,18 @@ html body[data-sheet][data-layout=moon]:is([data-chengdu-door],[data-zdetail]):n
  visibility:hidden!important;pointer-events:none!important;opacity:0!important
 }
 html body[data-sheet][data-layout=moon][data-chengdu-door] .painted-scroll{bottom:0}
-html body[data-sheet][data-layout=moon] :is(.chengdu-door .leave,.z-salt .zf .zclose){
+/* Выход из игры всегда слева вверху. Место возврата называет сама сцена. */
+html body[data-layout=moon] button.panorama-exit{
+ position:absolute;z-index:2;top:12px;left:12px;margin:0;
+ box-sizing:border-box;min-height:44px;padding:9px 18px;border:0;border-radius:0;
+ white-space:nowrap;font:normal 18px/1.2 var(--serif,Georgia);text-align:center;
+ background:#f8f2e5f2;color:#632829;box-shadow:none;cursor:pointer;touch-action:manipulation;
+ clip-path:polygon(0 1%,22% 2%,72% 0,100% 2%,99% 38%,100% 83%,99.5% 100%,56% 98%,0 100%,.8% 52%)
+}
+html body[data-layout=moon] button.panorama-exit:focus-visible{
+ clip-path:none;outline:2px solid #912d34;outline-offset:-3px
+}
+html body[data-sheet][data-layout=moon] button.panorama-exit{
  top:var(--top)!important;left:max(10px,env(safe-area-inset-left))!important;
- min-height:44px;font-size:16px;padding-inline:12px
+ min-height:44px;font-size:16px;padding:8px 14px
 }

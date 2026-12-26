@@ -93,7 +93,7 @@ const vision=(()=>{
   if(window.mountChengdu)return Promise.resolve(window.mountChengdu)
   if(!riverScript)riverScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/river.js?v=20261222chengdu11'
+   script.src='Арт/river.js?v=20261226chengdu12'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountChengdu)riverScript=null
@@ -109,7 +109,7 @@ const vision=(()=>{
   if(window.mountZigong)return Promise.resolve(window.mountZigong)
   if(!saltScript)saltScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/zigong.js?v=20261222salt12'
+   script.src='Арт/zigong.js?v=20261226salt13'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountZigong)saltScript=null
@@ -124,7 +124,7 @@ const vision=(()=>{
   if(window.mountGorge)return Promise.resolve(window.mountGorge)
   if(!gorgeScript)gorgeScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/gorge.js?v=20261225path11'
+   script.src='Арт/gorge.js?v=20261226path12'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountGorge)gorgeScript=null
@@ -213,8 +213,8 @@ const vision=(()=>{
   const tears=id==='tears'
   const tagong=id==='tagong'
   const sheet=id==='siguniang'?['mountSisters','Арт/sisters.js?v=snow2']:
-   id==='gongga'?['mountGongga','Арт/gongga.js?v=rope7']:
-   id==='kangding'?['mountKangding','Арт/kangding.js?v=pass8']:null
+   id==='gongga'?['mountGongga','Арт/gongga.js?v=rope8']:
+   id==='kangding'?['mountKangding','Арт/kangding.js?v=pass10']:null
   let gorge=null,wind=null,sketch=null
   if(!tagong&&!shu&&!huang&&!chengdu&&!salt&&!tears)art.src=source
   let memory=null,waiting=false
@@ -622,10 +622,10 @@ function huangViewport(host){
     const parts=[art,wheel],names=[light?'Шахты-864':'Шахты','Ворот']
     const painted=parts.map(async(img,i)=>{
      img.decoding='async'
-     if(!img.src)img.src='Арт/'+names[i]+'.webp'+(i===0?'?v=20261222salt12':'')
+     if(!img.src)img.src='Арт/'+names[i]+'.webp'+(i===0?'?v=20261226salt13':'')
      try{await img.decode()}catch(err){
       if(!alive||i!==0)throw err
-      img.src='Арт/Шахты-864.webp?v=20261222salt12'
+      img.src='Арт/Шахты-864.webp?v=20261226salt13'
       await img.decode()
      }
     })

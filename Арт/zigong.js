@@ -1393,22 +1393,22 @@ body .z-salt .zdrawing canvas:focus-visible{outline:2px solid #8a3033;outline-of
 .z-salt .zlines>p{grid-area:1/1}
 .z-salt .zlines>[aria-hidden]{visibility:hidden;pointer-events:none}
 .z-salt .zcopy{isolation:isolate;position:relative;margin:6px auto 8px;display:flex;justify-content:center;align-items:center;min-height:4.7em;padding:8px 24px;width:min(100%,554px);text-wrap:balance;text-align:center;flex-shrink:0;color:#382820;font:inherit;pointer-events:auto}
-body .z-salt .zf button::before,.z-salt .zcopy::before{position:absolute;content:'';inset:0;z-index:-1;background:linear-gradient(114deg,#f6f1e7f2,#f3ede0 64%,#f0e9d8fa);clip-path:polygon(0 2%,5% 3%,9% 1%,22% 3%,39% 0,58% 2%,66% 0,93% 2%,100% 1%,99% 16%,100% 28%,99.2% 48%,100% 74%,99% 90%,99.5% 99%,88% 98%,74% 100%,52% 98%,38% 100%,25% 98%,15% 100%,0 98%,1% 83%,0 74%,.9% 56%,0 33%,1% 22%)}
+body .z-salt .zf .znext::before,.z-salt .zcopy::before{position:absolute;content:'';inset:0;z-index:-1;background:linear-gradient(114deg,#f6f1e7f2,#f3ede0 64%,#f0e9d8fa);clip-path:polygon(0 2%,5% 3%,9% 1%,22% 3%,39% 0,58% 2%,66% 0,93% 2%,100% 1%,99% 16%,100% 28%,99.2% 48%,100% 74%,99% 90%,99.5% 99%,88% 98%,74% 100%,52% 98%,38% 100%,25% 98%,15% 100%,0 98%,1% 83%,0 74%,.9% 56%,0 33%,1% 22%)}
 .z-salt .zbase{display:flex;min-height:44px;align-items:center;gap:12px;flex-shrink:0;justify-content:center;pointer-events:auto}
 body .z-salt .zf .znext{color:#fff4dc;min-width:9em}
 body .z-salt .zf .znext::before{background:linear-gradient(116deg,#80222b,#641123 45%,#862c31)}
 body .z-salt .znext:active{transform:translateY(1px)}
 body .z-salt .znext[aria-disabled=true]{cursor:default}
-body .z-salt .zf .zclose{position:absolute;top:17px;left:22px;z-index:2;font:normal 16px Georgia,serif;color:#572a21}
+body :where(.z-salt .zf) button.zclose{background:#f8f2e5f2;position:absolute;top:17px;left:22px;z-index:2;font:normal 16px Georgia,serif;color:#572a21}
 .z-salt [data-ink] .zcopy{min-height:0;margin:3px auto 9px;width:fit-content;max-width:95%;padding:8px 18px}
 .z-salt[data-small]{font-size:16px}
-body .z-salt[data-small] .zf .zclose{top:56px;left:9px;min-height:36px;font-size:15px;padding-inline:12px}
+body :where(.z-salt[data-small] .zf) button.zclose{top:56px;left:9px;min-height:36px;font-size:15px;padding-inline:12px}
 .z-salt[data-small] .zcopy{font-size:15px;line-height:1.26;padding:7px 10px;min-height:5.7em}
 .z-salt[data-small] [data-ink] .zcopy{min-height:0}
 .z-salt[data-wide] .zbody{display:grid;grid-template-columns:53% 1fr;width:min(98%,1080px);column-gap:12px}
 .z-salt[data-wide] .zcopy{min-height:0;margin-top:0}
 .z-salt[data-wide] .zbase{gap:4px}
-body .z-salt[data-wide] .zf .zclose{top:8px;left:6px}
+body :where(.z-salt[data-wide] .zf) button.zclose{top:8px;left:6px}
 .z-salt[data-wide] .zfoot{align-self:center}
 .z-salt[data-low] .zf .zbody,.z-salt[data-scroll] .zf .zbody{overflow-y:auto;overscroll-behavior:contain}
 .z-salt[data-low] .zf .zcopy{padding:5px 9px;line-height:1.16;font-size:15px;min-height:0}
@@ -1501,7 +1501,7 @@ window.mountZigong=function(c,images,atlas){
  root.innerHTML='<style>'+window.zigongStyle+'</style>'+
  '<button class="zh wheel" aria-label="Повернуть рукоять ворота" aria-haspopup="dialog"></button>'+
  '<button class="zh brush" aria-label="Рисовать соляной тушью" aria-haspopup="dialog"></button>'+
- '<div class="zf" hidden><div class="zpaper"></div><button class="zclose">← К берегу</button>'+
+ '<div class="zf" hidden><div class="zpaper"></div><button type="button" class="zclose panorama-exit">← К берегу</button>'+
  '<div class="zbody" role="dialog">'+
  '<div class="zdrawing"><canvas data-sail="detail"></canvas></div>'+
  '<div class="zfoot"><div class="zlines"><p class="zcopy" aria-live="polite"></p>'+
@@ -1620,6 +1620,7 @@ window.mountZigong=function(c,images,atlas){
   card.setAttribute('aria-label',ink?'Соляная тушь':ch.tab)
   foot.hidden=ink
   next.hidden=ink||!ch.action
+  close.hidden=!ink&&!!ch.final&&!q.leaving
   next.disabled=next.hidden
   next.setAttribute('aria-disabled',String(q.leaving))
   next.textContent=ink?'':ch.action

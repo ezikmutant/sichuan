@@ -1,5 +1,5 @@
 ;(()=>{
-const kangStyle="dialog.kang-tale{\n --ink:#302520;--seal:#862430;--page:#f4ead7;\n width:min(1090px,94vw,calc(92dvh + 375px));height:fit-content;\n margin:auto;padding:0;max-width:100vw;max-height:96dvh;\n color:var(--ink);border:0;overflow:auto;overscroll-behavior:contain;\n background:var(--page);box-shadow:0 12px 64px #0e0a07a6;\n text-align:left;font-family:var(--serif);color-scheme:light\n}\n.kang-tale::backdrop{background:rgba(20,25,32,.78)}\n.kang-tale .kt-fold{display:grid;grid-template-columns:minmax(0,1.66fr) minmax(310px,1fr);align-items:stretch}\n.kang-tale[data-stage=arrival]{width:min(1220px,95vw,calc(115dvh + 355px))}\n.kang-tale[data-stage=arrival] .kt-fold{grid-template-columns:minmax(0,2fr) minmax(320px,1fr)}\n.kang-tale .kt-print{position:relative;overflow:hidden;align-self:stretch;background:#29313b;isolation:isolate}\n.kang-tale .kt-plate{position:relative;margin:0 auto;width:100%;aspect-ratio:1;overflow:hidden}\n.kang-tale[data-stage=arrival] .kt-plate{aspect-ratio:1.5}\n.kang-tale .kt-print{display:grid;align-items:center}\n.kang-tale .kt-plate>img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;user-select:none;pointer-events:none}\n.kang-tale .kt-light{position:absolute;inset:0;background:radial-gradient(ellipse 52% 55% at 54% 51%,#ffb75793,#ff9b3530 51%,transparent);mix-blend-mode:screen;opacity:0;pointer-events:none}\n.kang-tale:is([data-stage=lit],[data-stage=memory]) .kt-light{opacity:1}\n.kang-tale .kt-wick{position:absolute;bottom:48.2%;left:50.5%;width:6.25%;height:8.7%;opacity:0;pointer-events:none;\n background-size:100% 100%;transform-origin:50% 96%;\n mask-image:radial-gradient(ellipse 52% 64% at 50% 52%,black 44%,transparent 93%);mix-blend-mode:screen}\n.kang-tale:is([data-stage=lit],[data-stage=memory]) .kt-wick{opacity:.98}\n.kang-tale .kt-text{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;\n padding:clamp(34px,4vw,70px) clamp(26px,3.3vw,54px);gap:clamp(14px,2.4vh,24px);background:linear-gradient(98deg,#d9bc8e3b,transparent 11%),var(--page)}\n.kang-tale .kt-text::before{content:'';position:absolute;inset:0 100% 0 -7px;pointer-events:none;background:#eadcc4;\n clip-path:polygon(100% 0,15% 0,50% 12%,17% 23%,46% 29%,5% 46%,40% 53%,34% 72%,70% 81%,5% 94%,30% 100%,100% 100%)}\n.kang-tale .kt-text p{margin:0;padding:0;color:#3a3126;font:normal clamp(17px,1.35vw,21px)/1.37 var(--serif);text-wrap:pretty}\n.kang-tale .kt-text .kt-note{font-size:clamp(17px,1.31vw,20px);color:#4d372b}\n.kang-tale .kt-acts{display:flex;flex-flow:column;align-items:flex-start;gap:3px}\n.kang-tale .kt-acts button{font:normal clamp(17px,1.35vw,21px)/1.2 var(--serif);padding:8px 0;min-height:44px;\n color:var(--seal);border:0;background:none;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:#852d3b88;text-underline-offset:5px;text-align:left;cursor:pointer}\n.kang-tale .kt-acts button:hover{text-decoration-color:var(--seal)}\n.kang-tale button:focus-visible{outline:2px solid #922e32;outline-offset:1px}\n.kang-tale button.kt-touch{position:absolute;display:block;padding:0;border:0;background:none;cursor:pointer;min-height:44px;min-width:44px;touch-action:manipulation;transform:translate(-50%,-50%)}\n.kang-tale button.kt-touch:focus-visible{outline:2px solid #ffe6a4}\n.kang-tale button.kt-close{position:absolute;display:grid;place-items:center;top:3px;right:4px;width:46px;height:46px;\n padding:0;background:none;border:0;cursor:pointer;color:var(--seal);z-index:2}\n.kang-tale button.kt-close svg{width:22px;height:22px}\n.kang-tale .kt-paper[hidden],.kang-tale [hidden]{display:none!important}\n.kang-tale .kt-paper{position:absolute;inset:12% 10%;display:grid;place-content:center;color:#fff4d8;text-align:center;padding:15px;font:18px/1.35 var(--serif)}\n@media(max-width:740px) and (orientation:portrait),(max-width:530px){\n dialog.kang-tale,dialog.kang-tale[data-stage=arrival]{width:min(96vw,calc(93dvh - 220px));min-width:min(94vw,320px)}\n .kang-tale .kt-fold,.kang-tale[data-stage=arrival] .kt-fold{display:block}\n .kang-tale .kt-text{padding:18px 20px 14px;gap:10px;background:var(--page)}\n .kang-tale .kt-text p{font-size:16px;line-height:1.29}\n .kang-tale .kt-text .kt-note{font-size:16px}\n .kang-tale button.kt-close{color:#fff7d9;filter:drop-shadow(0 1px 3px #24170e) drop-shadow(0 0 3px #24170e)}\n .kang-tale .kt-acts{flex-flow:row wrap;column-gap:18px;row-gap:0}\n .kang-tale .kt-acts button{font-size:16px;line-height:1.1}\n}\n@media(orientation:landscape) and (max-height:570px),(min-width:741px) and (max-width:920px){\n dialog.kang-tale,dialog.kang-tale[data-stage=arrival]{width:min(98vw,calc(95dvh + 334px))}\n .kang-tale .kt-fold,.kang-tale[data-stage=arrival] .kt-fold{grid-template-columns:minmax(0,1fr) clamp(270px,44vw,334px)}\n .kang-tale .kt-text{padding:18px 20px 12px;gap:9px}\n .kang-tale .kt-text p{font-size:16px;line-height:1.25}\n .kang-tale .kt-text{padding-top:35px}\n .kang-tale .kt-text .kt-note{font-size:16px}\n .kang-tale .kt-acts{gap:0}\n .kang-tale .kt-acts button{font-size:16px}\n}\n@media(prefers-reduced-motion:no-preference){\n .kang-tale[open] .kt-fold{animation:kang-entrance .35s ease-out}\n .kang-tale .kt-light{transition:opacity .55s;animation:kang-glow 2.8s ease-in-out infinite alternate}\n .kang-tale .kt-wick{animation:kang-wick 1.1s ease-in-out infinite alternate}\n @keyframes kang-wick{0%{transform:rotate(-8deg) scale(.93,1.02)}34%{transform:rotate(8deg) scale(1.05,.82)}60%{transform:rotate(-7deg) scale(.98,.99)}100%{transform:rotate(3deg) scale(.93,1.14)}}\n @keyframes kang-glow{0%{filter:brightness(.85)}52%{filter:brightness(1.18)}100%{filter:brightness(.96)}}\n @keyframes kang-entrance{from{opacity:.5;transform:translateY(4px)}}\n}\n.kang-tale .kt-text p{white-space:pre-line}\n.kang-tale #kangLine:focus{outline:none}\n@media(orientation:portrait) and (max-height:680px){\n dialog.kang-tale,dialog.kang-tale[data-stage=arrival]{min-width:min(94vw,302px);width:min(95vw,calc(96dvh - 244px))}\n .kang-tale .kt-text{padding:10px 14px 6px;gap:6px}\n .kang-tale .kt-text p{line-height:1.19}\n .kang-tale .kt-acts{column-gap:16px}\n}\n@media(orientation:landscape) and (max-height:357px){\n .kang-tale .kt-text{padding:12px 15px 6px;gap:6px}\n .kang-tale #kangLine{padding-right:26px}\n .kang-tale .kt-acts{flex-flow:row wrap;column-gap:16px}\n .kang-tale .kt-text p{line-height:1.2}\n}\n.kang-tale .kt-steam{position:absolute;inset:0;width:100%;height:100%;filter:blur(.9px);pointer-events:none}\n.kang-tale[data-stage=arrival] .kt-steam,.kang-tale[data-stage=search] .kt-steam{display:none}\n.kang-tale .kt-street{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.kang-tale button[data-door]{position:absolute;margin:0;padding:0;cursor:pointer;background:none;border:none;\n box-shadow:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}\n.kang-tale button[data-door]:focus-visible{outline:2px solid #8e2b23;outline-offset:1px}\n.kang-tale[data-stage=search] .kt-acts{display:none}\n.kang-tale[data-stage=search] .kt-note{color:#7d2624;min-height:3.8em}\n.kang-tale[data-stage=search][data-miss] .kt-note{color:#623d28}\n.kang-tale[data-stage=search] .kt-print{background:#b49a74}\n.kang-tale .kt-text p{hyphens:manual}\n.kang-tale .kt-text #kangRule{color:#71242b;font-size:clamp(15px,1.25vw,19px);line-height:1.3;\n border-top:1px solid #8a433a47;padding-top:.7em}\n.kang-tale[data-wait] :is(#kangRule,.kt-acts){visibility:hidden}\n.kang-tale[data-stage=home] .kt-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}\n.kang-tale[data-stage=home] .kt-acts button{isolation:isolate;position:relative;text-decoration:none;\n color:#fff4dc;text-align:center;padding:9px 5px;min-height:52px;touch-action:manipulation;text-wrap:balance}\n.kang-tale[data-stage=home] .kt-acts button::before{content:'';position:absolute;inset:0;z-index:-1;\n background:linear-gradient(116deg,#80222b,#641123 45%,#862c31);\n clip-path:polygon(0 2%,5% 3%,9% 1%,22% 3%,39% 0,58% 2%,66% 0,93% 2%,100% 1%,99% 16%,100% 28%,99.2% 48%,100% 74%,99.5% 99%,88% 98%,74% 100%,52% 98%,38% 100%,25% 98%,15% 100%,0 98%,1% 83%,0 74%,.9% 56%,0 0)}\n.kang-tale[data-stage=home] .kt-acts button:hover::before{filter:brightness(1.13)}\n.kang-tale:is([data-stage=memory],[data-stage=nameless]) .kt-acts{flex-flow:row nowrap;gap:12px}\n.kang-tale:is([data-stage=memory],[data-stage=nameless]) .kt-acts button{min-height:48px;min-width:100px}\n@media(prefers-reduced-motion:no-preference){\n .kang-tale:is([data-stage=memory],[data-stage=nameless]):not([data-wait]) :is(#kangRule,.kt-acts){animation:kang-entrance .42s ease-out}\n .kang-tale[data-stage=nameless] .kt-plate>img{animation:kang-shadow .85s ease-out}\n @keyframes kang-shadow{from{filter:brightness(.38)}to{filter:brightness(1)}}\n}\n@media(min-width:921px) and (min-height:571px){\n dialog.kang-tale:not([data-stage=arrival]){width:min(1120px,94vw,calc(92dvh + 360px))}\n .kang-tale .kt-text{padding-inline:clamp(26px,3vw,46px)}\n .kang-tale .kt-text p,.kang-tale .kt-text .kt-note{font-size:clamp(18px,1.42vw,21px);line-height:1.43}\n}\n@media(orientation:portrait) and (max-height:680px){\n .kang-tale .kt-acts button{font-size:15px}\n .kang-tale .kt-acts{column-gap:13px}\n}\n@media(orientation:landscape) and (max-height:357px){\n .kang-tale .kt-acts button{font-size:15px}\n .kang-tale .kt-acts{column-gap:13px}\n}\n@media(orientation:landscape) and (max-height:540px){\n .kang-tale[data-stage=home] .kt-acts button{min-height:46px;padding:5px}\n}\n@media(orientation:portrait) and (max-height:740px),(orientation:landscape) and (max-height:420px){\n .kang-tale:is([data-stage=memory],[data-stage=nameless]) .kt-text{padding:10px 15px 4px;gap:6px}\n .kang-tale .kt-text #kangRule{font-size:15px;line-height:1.2;padding-top:5px}\n}\n/* Пока сестра отвечает, верх картины и фитиль остаются в одном месте. */\n@media(max-width:740px) and (orientation:portrait),(max-width:530px){\n .kang-tale:not([data-stage=arrival],[data-stage=search]) .kt-print{\n  display:flex;align-items:center;max-height:calc(96dvh - 284px)\n }\n .kang-tale:not([data-stage=arrival],[data-stage=search]) .kt-text{\n  box-sizing:border-box;min-height:284px\n }\n}\n@media(orientation:portrait) and (max-height:680px){\n .kang-tale:is([data-stage=memory],[data-stage=nameless]) .kt-text{padding:8px 13px 3px;gap:4px}\n}\n\n"
+const kangStyle="dialog.kang-tale{\n --ink:#302520;--seal:#862430;--page:#f4ead7;\n width:min(1090px,94vw,calc(92dvh + 375px));height:fit-content;\n margin:auto;padding:0;max-width:100vw;max-height:96dvh;\n color:var(--ink);border:0;overflow:auto;overscroll-behavior:contain;\n background:var(--page);box-shadow:0 12px 64px #0e0a07a6;\n text-align:left;font-family:var(--serif);color-scheme:light\n}\n.kang-tale::backdrop{background:rgba(20,25,32,.78)}\n.kang-tale .kt-fold{display:grid;grid-template-columns:minmax(0,1.66fr) minmax(310px,1fr);align-items:stretch}\n.kang-tale[data-stage=arrival]{width:min(1220px,95vw,calc(115dvh + 355px))}\n.kang-tale[data-stage=arrival] .kt-fold{grid-template-columns:minmax(0,2fr) minmax(320px,1fr)}\n.kang-tale .kt-print{position:relative;overflow:hidden;align-self:stretch;background:#29313b;isolation:isolate}\n.kang-tale .kt-plate{position:relative;margin:0 auto;width:100%;aspect-ratio:1;overflow:hidden}\n.kang-tale[data-stage=arrival] .kt-plate{aspect-ratio:1.5}\n.kang-tale .kt-print{display:grid;align-items:center}\n.kang-tale .kt-plate>img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;user-select:none;pointer-events:none}\n.kang-tale .kt-light{position:absolute;inset:0;background:radial-gradient(ellipse 52% 55% at 54% 51%,#ffb75793,#ff9b3530 51%,transparent);mix-blend-mode:screen;opacity:0;pointer-events:none}\n.kang-tale:is([data-stage=lit],[data-stage=memory]) .kt-light{opacity:1}\n.kang-tale .kt-wick{position:absolute;bottom:48.2%;left:50.5%;width:6.25%;height:8.7%;opacity:0;pointer-events:none;\n background-size:100% 100%;transform-origin:50% 96%;\n mask-image:radial-gradient(ellipse 52% 64% at 50% 52%,black 44%,transparent 93%);mix-blend-mode:screen}\n.kang-tale:is([data-stage=lit],[data-stage=memory]) .kt-wick{opacity:.98}\n.kang-tale .kt-text{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;\n padding:clamp(34px,4vw,70px) clamp(26px,3.3vw,54px);gap:clamp(14px,2.4vh,24px);background:linear-gradient(98deg,#d9bc8e3b,transparent 11%),var(--page)}\n.kang-tale .kt-text::before{content:'';position:absolute;inset:0 100% 0 -7px;pointer-events:none;background:#eadcc4;\n clip-path:polygon(100% 0,15% 0,50% 12%,17% 23%,46% 29%,5% 46%,40% 53%,34% 72%,70% 81%,5% 94%,30% 100%,100% 100%)}\n.kang-tale .kt-text p{margin:0;padding:0;color:#3a3126;font:normal clamp(17px,1.35vw,21px)/1.37 var(--serif);text-wrap:pretty}\n.kang-tale .kt-text .kt-note{font-size:clamp(17px,1.31vw,20px);color:#4d372b}\n.kang-tale .kt-acts{display:flex;flex-flow:column;align-items:flex-start;gap:3px}\n.kang-tale .kt-acts button{font:normal clamp(17px,1.35vw,21px)/1.2 var(--serif);padding:8px 0;min-height:44px;\n color:var(--seal);border:0;background:none;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:#852d3b88;text-underline-offset:5px;text-align:left;cursor:pointer}\n.kang-tale .kt-acts button:hover{text-decoration-color:var(--seal)}\n.kang-tale button:focus-visible{outline:2px solid #922e32;outline-offset:1px}\n.kang-tale button.kt-touch{position:absolute;display:block;padding:0;border:0;background:none;cursor:pointer;min-height:44px;min-width:44px;touch-action:manipulation;transform:translate(-50%,-50%)}\n.kang-tale button.kt-touch:focus-visible{outline:2px solid #ffe6a4}\n.kang-tale:is([data-stage=memory],[data-stage=nameless]):not([data-wait]) .kt-close{display:none}\n.kang-tale .kt-paper[hidden],.kang-tale [hidden]{display:none!important}\n.kang-tale .kt-paper{position:absolute;inset:12% 10%;display:grid;place-content:center;color:#fff4d8;text-align:center;padding:15px;font:18px/1.35 var(--serif)}\n@media(max-width:740px) and (orientation:portrait),(max-width:530px){\n dialog.kang-tale,dialog.kang-tale[data-stage=arrival]{width:min(96vw,calc(93dvh - 220px));min-width:min(94vw,320px)}\n .kang-tale .kt-fold,.kang-tale[data-stage=arrival] .kt-fold{display:block}\n .kang-tale .kt-text{padding:18px 20px 14px;gap:10px;background:var(--page)}\n .kang-tale .kt-text p{font-size:16px;line-height:1.29}\n .kang-tale .kt-text .kt-note{font-size:16px}\n .kang-tale .kt-acts{flex-flow:row wrap;column-gap:18px;row-gap:0}\n .kang-tale .kt-acts button{font-size:16px;line-height:1.1}\n}\n@media(orientation:landscape) and (max-height:570px),(min-width:741px) and (max-width:920px){\n dialog.kang-tale,dialog.kang-tale[data-stage=arrival]{width:min(98vw,calc(95dvh + 334px))}\n .kang-tale .kt-fold,.kang-tale[data-stage=arrival] .kt-fold{grid-template-columns:minmax(0,1fr) clamp(270px,44vw,334px)}\n .kang-tale .kt-text{padding:18px 20px 12px;gap:9px}\n .kang-tale .kt-text p{font-size:16px;line-height:1.25}\n .kang-tale .kt-text{padding-top:35px}\n .kang-tale .kt-text .kt-note{font-size:16px}\n .kang-tale .kt-acts{gap:0}\n .kang-tale .kt-acts button{font-size:16px}\n}\n@media(prefers-reduced-motion:no-preference){\n .kang-tale[open] .kt-fold{animation:kang-entrance .35s ease-out}\n .kang-tale .kt-light{transition:opacity .55s;animation:kang-glow 2.8s ease-in-out infinite alternate}\n .kang-tale .kt-wick{animation:kang-wick 1.1s ease-in-out infinite alternate}\n @keyframes kang-wick{0%{transform:rotate(-8deg) scale(.93,1.02)}34%{transform:rotate(8deg) scale(1.05,.82)}60%{transform:rotate(-7deg) scale(.98,.99)}100%{transform:rotate(3deg) scale(.93,1.14)}}\n @keyframes kang-glow{0%{filter:brightness(.85)}52%{filter:brightness(1.18)}100%{filter:brightness(.96)}}\n @keyframes kang-entrance{from{opacity:.5;transform:translateY(4px)}}\n}\n.kang-tale .kt-text p{white-space:pre-line}\n.kang-tale #kangLine:focus{outline:none}\n@media(orientation:portrait) and (max-height:680px){\n dialog.kang-tale,dialog.kang-tale[data-stage=arrival]{min-width:min(94vw,302px);width:min(95vw,calc(96dvh - 244px))}\n .kang-tale .kt-text{padding:10px 14px 6px;gap:6px}\n .kang-tale .kt-text p{line-height:1.19}\n .kang-tale .kt-acts{column-gap:16px}\n}\n@media(orientation:landscape) and (max-height:357px){\n .kang-tale .kt-text{padding:12px 15px 6px;gap:6px}\n .kang-tale #kangLine{padding-right:26px}\n .kang-tale .kt-acts{flex-flow:row wrap;column-gap:16px}\n .kang-tale .kt-text p{line-height:1.2}\n}\n.kang-tale .kt-steam{position:absolute;inset:0;width:100%;height:100%;filter:blur(.9px);pointer-events:none}\n.kang-tale[data-stage=arrival] .kt-steam,.kang-tale[data-stage=search] .kt-steam{display:none}\n.kang-tale .kt-street{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.kang-tale button[data-door]{position:absolute;margin:0;padding:0;cursor:pointer;background:none;border:none;\n box-shadow:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}\n.kang-tale button[data-door]:focus-visible{outline:2px solid #8e2b23;outline-offset:1px}\n.kang-tale[data-stage=search] .kt-acts{display:none}\n.kang-tale[data-stage=search] .kt-note{color:#7d2624;min-height:3.8em}\n.kang-tale[data-stage=search][data-miss] .kt-note{color:#623d28}\n.kang-tale[data-stage=search] .kt-print{background:#b49a74}\n.kang-tale .kt-text p{hyphens:manual}\n.kang-tale .kt-text #kangRule{color:#71242b;font-size:clamp(15px,1.25vw,19px);line-height:1.3;\n border-top:1px solid #8a433a47;padding-top:.7em}\n.kang-tale[data-wait] :is(#kangRule,.kt-acts){visibility:hidden}\n.kang-tale[data-stage=home] .kt-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}\n.kang-tale[data-stage=home] .kt-acts button{isolation:isolate;position:relative;text-decoration:none;\n color:#fff4dc;text-align:center;padding:9px 5px;min-height:52px;touch-action:manipulation;text-wrap:balance}\n.kang-tale[data-stage=home] .kt-acts button::before{content:'';position:absolute;inset:0;z-index:-1;\n background:linear-gradient(116deg,#80222b,#641123 45%,#862c31);\n clip-path:polygon(0 2%,5% 3%,9% 1%,22% 3%,39% 0,58% 2%,66% 0,93% 2%,100% 1%,99% 16%,100% 28%,99.2% 48%,100% 74%,99.5% 99%,88% 98%,74% 100%,52% 98%,38% 100%,25% 98%,15% 100%,0 98%,1% 83%,0 74%,.9% 56%,0 0)}\n.kang-tale[data-stage=home] .kt-acts button:hover::before{filter:brightness(1.13)}\n.kang-tale:is([data-stage=memory],[data-stage=nameless]) .kt-acts{flex-flow:row nowrap;gap:12px}\n.kang-tale:is([data-stage=memory],[data-stage=nameless]) .kt-acts button{min-height:48px;min-width:100px}\n@media(prefers-reduced-motion:no-preference){\n .kang-tale:is([data-stage=memory],[data-stage=nameless]):not([data-wait]) :is(#kangRule,.kt-acts){animation:kang-entrance .42s ease-out}\n .kang-tale[data-stage=nameless] .kt-plate>img{animation:kang-shadow .85s ease-out}\n @keyframes kang-shadow{from{filter:brightness(.38)}to{filter:brightness(1)}}\n}\n@media(min-width:921px) and (min-height:571px){\n dialog.kang-tale:not([data-stage=arrival]){width:min(1120px,94vw,calc(92dvh + 360px))}\n .kang-tale .kt-text{padding-inline:clamp(26px,3vw,46px)}\n .kang-tale .kt-text p,.kang-tale .kt-text .kt-note{font-size:clamp(18px,1.42vw,21px);line-height:1.43}\n}\n@media(orientation:portrait) and (max-height:680px){\n .kang-tale .kt-acts button{font-size:15px}\n .kang-tale .kt-acts{column-gap:13px}\n}\n@media(orientation:landscape) and (max-height:357px){\n .kang-tale .kt-acts button{font-size:15px}\n .kang-tale .kt-acts{column-gap:13px}\n}\n@media(orientation:landscape) and (max-height:540px){\n .kang-tale[data-stage=home] .kt-acts button{min-height:46px;padding:5px}\n}\n@media(orientation:portrait) and (max-height:740px),(orientation:landscape) and (max-height:420px){\n .kang-tale:is([data-stage=memory],[data-stage=nameless]) .kt-text{padding:10px 15px 4px;gap:6px}\n .kang-tale .kt-text #kangRule{font-size:15px;line-height:1.2;padding-top:5px}\n}\n/* Пока сестра отвечает, верх картины и фитиль остаются в одном месте. */\n@media(max-width:740px) and (orientation:portrait),(max-width:530px){\n .kang-tale:not([data-stage=arrival],[data-stage=search]) .kt-print{\n  display:flex;align-items:center;max-height:calc(96dvh - 284px)\n }\n .kang-tale:not([data-stage=arrival],[data-stage=search]) .kt-text{\n  box-sizing:border-box;min-height:284px\n }\n}\n@media(orientation:portrait) and (max-height:680px){\n .kang-tale:is([data-stage=memory],[data-stage=nameless]) .kt-text{padding:8px 13px 3px;gap:4px}\n}\n\n"
 function scrollHand(g,x,y,k,alpha){
  g.save();g.translate(x,y);g.rotate(.72);g.scale(k*.97,k*.97)
  g.lineCap='round';g.lineJoin='round';g.globalAlpha=alpha
@@ -50,7 +50,7 @@ function kangSun(){
  // Один слой для неба и кромки тени. Два наложения на стыке дали бы полосу.
  const shadow=document.createElement('canvas')
  const sky=720
- shadow.width=560;shadow.height=sky+168
+ shadow.width=780;shadow.height=sky+168
  const c=shadow.getContext('2d')
  for(let x=0;x<shadow.width;x++){
   const xx=x-50
@@ -99,7 +99,7 @@ function kangSun(){
    const fade=g.createLinearGradient(0,top,0,240)
    fade.addColorStop(0,'#1a375d');fade.addColorStop(.51,'#342b54');fade.addColorStop(1,'#122e47')
    g.fillStyle=fade;g.globalAlpha=(.39*level+.055*day)*(1-rise)
-   g.fillRect(-500,top,1500,250-top)
+   g.fillRect(-500,top,1500,460-top)
    g.globalAlpha=(.23+.14*level)*kangSoft((t-since)/.48+level+.15)*(1-rise)
    const start=edge-146
    g.drawImage(shadow,-50,start-sky)
@@ -108,7 +108,7 @@ function kangSun(){
    g.globalAlpha=1
    const horizon=g.createLinearGradient(0,top,0,100)
    horizon.addColorStop(0,'#63376100');horizon.addColorStop(.62,'#ed906f');horizon.addColorStop(1,'#fda05f00')
-   g.globalAlpha=(.3*day+.1*level)*(1-rise);g.fillStyle=horizon;g.fillRect(-500,top,1000,Math.max(0,110-top))
+   g.globalAlpha=(.3*day+.1*level)*(1-rise);g.fillStyle=horizon;g.fillRect(-500,top,1500,Math.max(0,110-top))
    g.globalAlpha=1
    // Свет в седловине над рекой, затем на верхних карнизах и в воде.
    if(warmth>.001){
@@ -482,7 +482,7 @@ function kangRiver(art){
  ]
  const impacts=[[263,155,-.68],[242,175,-.79],[225,176,-1],[218,183,.76],[249,199,1.04],
   [244,209,-1.2],[257.6,208,-.63],[241.4,222,1.25],[274.8,225.7,1.04],[292,230.5,1.34]]
- function draw(g,t,reduced){
+ function draw(g,t,reduced,near=1){
   if(reduced)return
   const time=t*1.38
   for(let i=0;i<count;i+=7){
@@ -501,12 +501,18 @@ function kangRiver(art){
    pixels[k+3]=alpha*(light?.74*white:.42*ink)
   }
   ctx.putImageData(frame,0,0)
-  g.drawImage(img,204,139,116,102)
+  if(near===1)g.drawImage(img,204,139,116,102)
+  else{
+   const cut=(200-139)*scale
+   g.drawImage(img,0,0,w,cut,204,139,116,61)
+   g.drawImage(img,0,cut,w,h-cut,204,200,116,41*near)
+  }
   for(let i=0;i<impacts.length;i++){
    const [x,y,size]=impacts[i]
    const rise=sat(.21+.46*sin(t*4.9-x)+.32*sin(t*7.7+y)+.23*cos(t*11.7-i))
    if(rise<.07)continue
-   g.save();g.translate(x+rise*size,y+.38-rise*.57);g.scale(size*(.6+.5*rise),Math.abs(size)*rise)
+   const surface=y+Math.max(0,y-200)*(near-1)
+   g.save();g.translate(x+rise*size,surface+.38-rise*.57);g.scale(size*(.6+.5*rise),Math.abs(size)*rise)
    g.globalAlpha*=.82*rise;g.fillStyle='#fffae0';g.fill(crests[i%2]);g.restore()
   }
  }
@@ -598,10 +604,8 @@ function kangTale(onAction,art,reduce){
    <p id="kangRule" role="status" hidden></p>
    <div class="kt-acts" role="group"></div>
   </div>
-  <button type="button" class="kt-close" aria-label="Вернуться в город">
-   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4L5 2L22 20L20 22L2 4M20 2L22 4L4 22L2 20Z"/></svg>
-  </button>
- </div>`
+ </div>
+ <button type="button" class="kt-close panorama-exit">← К городу</button>`
  document.body.append(dialog)
  const el=q=>dialog.querySelector(q)
  const img=el('img'),missing=el('.kt-paper'),line=el('#kangLine'),note=el('#kangNote'),actions=el('.kt-acts')
@@ -621,7 +625,7 @@ function kangTale(onAction,art,reduce){
  })
  const rule=el('#kangRule')
  const custom='В Сычуани не называют умершего по имени, если сами не зажигали за него свечу.'
- const labels={search:'Найти дом сестры',name:'Начать с имени брата',candle:'Сперва зажечь свечу',retry:'Ещё раз',end:'На улицу'}
+ const labels={search:'Найти дом сестры',name:'Начать с имени брата',candle:'Сперва зажечь свечу',retry:'Ещё раз',end:'К городу'}
  const stories={
   arrival:['horse','Хозяин белого коня погиб на перевале. В Кандине у него осталась сестра.','Путник берёт у погонщика пояс и пиалу погибшего.\n— Я передам ей вещи. Где она живёт?',['search'],
    'Двое погонщиков спускаются с перевала вместе с лошадьми. На светлом коне пустое седло.'],
@@ -631,9 +635,9 @@ function kangTale(onAction,art,reduce){
    'Сестра за столом у окна. Перед ней две одинаковые пиалы, незажжённая свеча и алый пояс.'],
   lit:['room','Вы зажигаете свечу за брата.','',[],
    'Сестра зажгла свечу за брата. Свет ложится на пояс и обе пиалы.'],
-  memory:['memory','Вы называете брата по имени.','— Мы с ним уговорились пить чай на закате. Так и пили вместе, даже когда между нами было три перевала.',['end','retry'],
+  memory:['memory','Вы называете брата по имени.','— Мы с ним уговорились пить чай на закате. Так и пили вместе, даже когда между нами было три перевала.',['retry','end'],
    'Сестра улыбается, держа в обеих руках пиалу брата. На столе горит свеча.'],
-  nameless:['night','Вы начинаете рассказ с имени брата.','Прежде чем вы успеваете сказать второе слово, за дверью повторяют первое. На три голоса.',['end','retry'],
+  nameless:['night','Вы начинаете рассказ с имени брата.','Прежде чем вы успеваете сказать второе слово, за дверью повторяют первое. На три голоса.',['retry','end'],
    'Сестра оборачивается. В дверях теснятся три фигуры без лиц. Свеча не горит.']
  }
  const url=src=>src==='cities'?art.src:'Арт/слои/kang-'+src+'.webp?v='+(src==='room'?1:2)
@@ -813,7 +817,7 @@ window.mountKangding=function(box,art,reduce,repaint,canvas){
  ui.className='kang-scene'
  ui.setAttribute('role','group');ui.setAttribute('aria-label','Кандин. Дома на склоне, караван и река')
  const style=document.createElement('style')
- // В прежнем углу мини-карта перекрывала и караван, и ворота.
+ // На телефоне карту и её переключатель размещает общая оболочка атласа.
  style.textContent=`
  .kang-scene{position:fixed;pointer-events:none;z-index:3;overflow:hidden}
  .kang-scene button[data-action]{position:absolute;margin:0;padding:0;border:0;background:transparent;box-shadow:none;
@@ -823,39 +827,62 @@ window.mountKangding=function(box,art,reduce,repaint,canvas){
  html body[data-layout=moon][data-place=kangding]:not([data-sheet]) #view,
  html body[data-layout=moon][data-place=kangding]:not([data-sheet])::after{inset:auto auto max(85px,15vh) 4vw}
  html body[data-layout=moon][data-place=kangding]:not([data-sheet]) #panel{margin-bottom:calc(var(--mh) + max(20px,7vh))}
- html body[data-layout=moon][data-place=kangding][data-sheet] #view,
- html body[data-layout=moon][data-place=kangding][data-sheet]::after{inset:calc(var(--top) + 60px) auto auto var(--edge)}
- html body[data-layout=moon][data-place=kangding][data-sheet] #miniToggle{top:calc(var(--top) + 55px);left:calc(var(--edge) + var(--mw) - 5px);right:auto;bottom:auto}
- html body[data-layout=moon][data-place=kangding][data-sheet][data-mini-hidden] #miniToggle{left:var(--edge)}
- html body[data-layout=moon][data-place=kangding][data-sheet] #miniToggle svg{scale:-1 -1}
  @media(orientation:landscape) and (max-height:540px){
   html body[data-layout=moon][data-place=kangding][data-sheet] .vision-tools.atlasModes{left:64px;transform:none}
   html body[data-layout=moon][data-place=kangding][data-sheet] .vision-tools.atlasModes div{width:min(270px,40vw)}
-  html body[data-layout=moon][data-place=kangding][data-sheet] #view,
-  html body[data-layout=moon][data-place=kangding][data-sheet]::after{inset:auto auto calc(var(--map-end) + 16px) var(--edge)}
-  html body[data-layout=moon][data-place=kangding][data-sheet] #miniToggle{top:auto;bottom:calc(var(--map-end) + 4px)}
-  html body[data-layout=moon][data-place=kangding][data-sheet] #miniToggle svg{scale:-1 1}
  }`
  ui.append(style)
  document.body.append(ui)
  const sun=kangSun(),train=kangCaravan(art,repaint),river=kangRiver(art)
  const tale=kangTale(act,art,reduce),nextDoor=kangRoute()
  let now=0,dpr=1,s=1,X=0,Y=0,W=0,H=0,phone=false,short=false,started=null
+ let roadBottom=0,near=1,cliff=null,menu=null
  let quest='idle',target=-1,lastTouch=-Infinity,ending='',finished=0,resumeAt=''
  ui.dataset.quest=quest
  function frame(w,h,ratio){
   phone=document.body.hasAttribute('data-sheet')
   const width=w/ratio,height=h/ratio
-  short=phone&&width>height*1.65
-  // Тропа и оба русла должны оставаться над шторкой. Оставляем бумагу
-  // слева в альбомном кадре и продолжаем горы вверх в высоком портрете.
-  const k=phone?Math.min(width/254,(height-16)/157):Math.min(width/439,height/181)
+  // В свёрнутом виде карта сохраняет размеры. Кадр не зависит от кнопки.
+  short=phone&&matchMedia('(orientation:landscape) and (max-height:540px)').matches
+  const map=phone&&document.getElementById('view').getBoundingClientRect()
+  let k=Math.min(width/439,height/181),right=470,top=237-height/k
+  roadBottom=height
+  if(phone){
+   // Холст продолжается под статьёй на 16 px. В портрете оставляем ещё
+   // 16 px до нижнего края карты. В альбоме дорога проходит левее её стрелки.
+   roadBottom=short?height-16:height-32-map.height-3
+   const street=Math.max(80,roadBottom-(short?11:6))
+   if(short){
+    const end=map.left-document.getElementById('miniToggle').offsetHeight
+    k=Math.max(.85,Math.min(street/144,end/240))
+    right=458+(width-end)/k
+   }else{
+    k=Math.min(width/264,street/164,Math.max(1,(street-46)/138))
+    right=kangLimit(198+width/k,462,480)
+   }
+   top=195-street/k
+  }
   const span=width/k
-  const right=phone?kangLimit(193+span,447,480):470
   const left=right-span
-  const top=(phone?242:237)-height/k+(phone?16/k:0)
+  near=phone?Math.max(1,(top+height/k-200)/40):1
   const scale=art.width/480
   return {sw:span*scale,sx:left*scale,sy:top*scale}
+ }
+ // В альбомном кадре за поворотом дороги виден ещё один склон.
+ // Берём край той же картины без домов, реки и фигур. Край уходит в бумагу.
+ function rightCliff(k){
+  const layer=document.createElement('canvas')
+  layer.width=Math.ceil(270*k);layer.height=art.height/2
+  const c=layer.getContext('2d')
+  c.drawImage(art,0,240*k,200*k,220*k,50*k,0,220*k,layer.height)
+  c.save();c.scale(-1,1)
+  c.drawImage(art,0,240*k,46*k,220*k,-51*k,0,51*k,layer.height)
+  c.restore()
+  c.globalCompositeOperation='destination-in'
+  const edge=c.createLinearGradient(249*k,0,269*k,0)
+  edge.addColorStop(0,'#000');edge.addColorStop(1,'#0000')
+  c.fillStyle=edge;c.fillRect(0,0,layer.width,layer.height)
+  return layer
  }
  function background(ctx,ox,oy,unit){
   const k=art.width/480,left=-ox/unit,top=-oy/unit
@@ -876,15 +903,19 @@ window.mountKangding=function(box,art,reduce,repaint,canvas){
    c.fillStyle=fade;c.fillRect(0,0,mask.width,mask.height)
    ctx.drawImage(mask,0,0,480,240)
   }else ctx.drawImage(art,0,art.height/2,art.width,art.height/2,0,0,480,240)
-  if(phone){
-   ctx.save();ctx.translate(0,480);ctx.scale(1,-1)
-   ctx.drawImage(art,0,445*k,480*k,35*k,0,205,480,35.2);ctx.restore()
+  // Под дорогой открывается ближний план. Продолжаем его до кромки
+  // шторки, сохраняя исходный масштаб домов, каравана и дальних порогов.
+  if(near>1)ctx.drawImage(art,0,440*k,480*k,40*k,0,200,480,40*near)
+  if(short){
+   cliff??=rightCliff(k)
+   ctx.save();ctx.translate(728,0);ctx.scale(-1,1)
+   ctx.drawImage(cliff,0,0,270,240);ctx.restore()
   }
   if(left<0){
    // Бесшовное продолжение нерасписанного поля свитка.
    for(let x=0,sign=-1;x>left;x-=76,sign=-sign){
     ctx.save();ctx.translate(x,0);ctx.scale(sign,1)
-    ctx.drawImage(art,0,242*k,76*k,236*k,sign<0?-.3:-76.3,Math.min(top,0)-1,76.6,275-Math.min(top,0))
+    ctx.drawImage(art,0,242*k,76*k,236*k,sign<0?-.3:-76.3,Math.min(top,0)-1,76.6,202+40*near-Math.min(top,0))
     ctx.restore()
    }
   }
@@ -956,8 +987,13 @@ window.mountKangding=function(box,art,reduce,repaint,canvas){
   }
   labels();tale.draw(resumeAt,target);repaint()
  }
+ function menuEdge(u){
+  const x=X+u*s
+  return menu&&x>menu.left-6&&x<menu.right+6?menu.bottom:0
+ }
  function place(el,l,t,r,b){
-  const x1=Math.max(0,X+l*s),y1=Math.max(0,Y+t*s)
+  const x1=Math.max(0,X+l*s)
+  const y1=Math.max(menuEdge((l+r)/2),Y+t*s)
   const x2=Math.min(W,X+r*s),y2=Math.min(H-(phone?16:0),Y+b*s)
   el.hidden=x2-x1<12||y2-y1<12
   Object.assign(el.style,{left:x1+'px',top:y1+'px',width:Math.max(0,x2-x1)+'px',height:Math.max(0,y2-y1)+'px'})
@@ -966,18 +1002,21 @@ window.mountKangding=function(box,art,reduce,repaint,canvas){
   dpr=ratio;s=unit/dpr;X=ox/dpr;Y=oy/dpr
   const rect=box.getBoundingClientRect()
   W=rect.width;H=rect.height
-  Object.assign(ui.dataset,{x:X,y:Y,k:s})
+  menu=phone&&document.querySelector('.vision-tools.atlasModes')?.getBoundingClientRect()
+  Object.assign(ui.dataset,{x:X,y:Y,k:s,near})
   Object.assign(ui.style,{left:rect.left+'px',top:rect.top+'px',width:W+'px',height:H+'px'})
   houses.forEach((a,i)=>place(a,...blocks[i]))
   // На маленьком экране расширяем касания за карнизы до границы соседнего яруса.
-  const cropped=short&&Y+80*s<12
-  const gap=44/s,split=Math.max(119,Math.min(125,-Y/s+gap))
+  const bar=menuEdge(393)
+  const cropped=short&&Y+80*s<menuEdge(407)
+  const gap=(phone?kangLimit((roadBottom-bar)/(cropped?3:4),24,44):44)/s
+  const split=phone?Math.max(119,(bar-Y)/s+(cropped?gap:gap*2)):kangLimit(-Y/s+gap,119,125)
   const ceiling=Math.min(93,split-gap),floor=Math.max(161,split+gap)
   place(houses[2],368,ceiling,418,split)
   place(houses[3],368,split,415,floor)
   if(cropped)houses[4].hidden=true
   else place(houses[4],374,Math.min(57,ceiling-gap),441,ceiling)
-  place(road,325,floor,458,Math.max(204,floor+gap))
+  place(road,325,floor,458,phone?(roadBottom-Y)/s:Math.max(204,floor+gap))
  }
  // Рука приглашает к каравану. Адрес и решение в доме она не выдаёт.
  function guide(g){
@@ -990,7 +1029,7 @@ window.mountKangding=function(box,art,reduce,repaint,canvas){
   const f=dt/4.8,k=(phone?.82:1)*(1-.11*Math.sin(Math.PI*f*4))
   const tipY=Y+s*y
   g.save();g.scale(dpr,dpr);g.translate(X+s*x,tipY)
-  if(tipY>H-55)g.rotate(Math.PI)
+  if(tipY>roadBottom-45)g.rotate(Math.PI)
   scrollHand(g,2,5*Math.cos(f*8*Math.PI),k,.93*kangSoft(f*8)*kangSoft(8-f*8))
   g.restore()
  }
@@ -1001,7 +1040,7 @@ window.mountKangding=function(box,art,reduce,repaint,canvas){
   tale.atmosphere(t,quiet)
   const after=quest==='done'?(quiet?20:t-finished):0
   g.save();g.translate(X*dpr,Y*dpr);g.scale(s*dpr,s*dpr)
-  river.draw(g,t,quiet)
+  river.draw(g,t,quiet,near)
   train.draw(g,t,quiet)
   sun.draw(g,t,quiet,-Y/s-1,ending,after)
   g.restore()

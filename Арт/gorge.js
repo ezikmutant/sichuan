@@ -1187,7 +1187,7 @@ function mountTrail(trigger,reduce,refresh,landscape){
  const root=document.createElement('section')
  root.className='gorge-path';root.hidden=true
  root.setAttribute('aria-label','Путь сквозь дождь')
- root.innerHTML='<canvas tabindex="0" role="slider" aria-label="Ведите путника по дороге в отражении. Стрелка вверх — шаг. Переждите ливень и продолжайте путь по памяти" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas><p class="trail-quote">«Сновидения в местной традиции воспринимаются как путешествие души»</p><button type="button" class="trail-exit">← К панораме</button><div class="again" hidden><button type="button">Ещё раз</button><button type="button">К панораме</button></div>'
+ root.innerHTML='<canvas tabindex="0" role="slider" aria-label="Ведите путника по дороге в отражении. Стрелка вверх — шаг. Переждите ливень и продолжайте путь по памяти" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas><p class="trail-quote">«Сновидения в местной традиции воспринимаются как путешествие души»</p><button type="button" class="trail-exit panorama-exit">← К панораме</button><div class="again" hidden><button type="button">Ещё раз</button><button type="button">К панораме</button></div>'
  body.append(style,root)
  const q=s=>root.querySelector(s),c=q('canvas'),g=c.getContext('2d',{alpha:false}),back=q('.trail-exit'),actions=q('.again')
  const quote=q('.trail-quote')
