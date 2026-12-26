@@ -27,7 +27,7 @@ setTimeout(()=>startError(false),7500)
 addEventListener('error',()=>startError(true))
 function retryAtlas(){
  const script=document.createElement('script')
- script.src='atlas.js?v=28a13dc26f72&retry=1'
+ script.src='atlas.js?v=0a1348076913&retry=1'
  script.onerror=()=>startError(true)
  document.head.append(script)
 }
@@ -67,5 +67,5 @@ function retryAtlas(){
 </svg><span id="compassHint" aria-hidden="true"><span class="tilt-tip">Наклон — тяните горы ↕</span><span class="turn-tip">Поворот — тяните за обод</span><small>Клик — север наверх</small></span></button>
 
 <button id="theme" aria-label="Тёмная тема" aria-pressed="false" title="Светлая или тёмная тема">☾</button><div class="seg" role="group" aria-label="Ракурс"><button id="flat" aria-pressed="false">Сверху</button><button id="vol" aria-pressed="true">Объём</button></div><button class="map-key reset" aria-label="Вся карта" onclick="go('')"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5"/></svg></button><button class="map-key minus" aria-label="Отдалить" onclick="zoom(.8)">−</button><button class="map-key plus" aria-label="Приблизить" onclick="zoom(1.25)">+</button></nav>
-<script src="atlas.js?v=28a13dc26f72" onerror="retryAtlas()"></script>
+<script src="atlas.js?v=0a1348076913" onerror="retryAtlas()"></script>
 </body></html>
