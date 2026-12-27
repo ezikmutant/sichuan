@@ -119,7 +119,7 @@ const clip=r=>min(1,max(0,r)),ease=t=>(t=clip(t),t*t*(3-2*t)),mix=(a,b,k)=>a+(b-
 const page=document.body,host=canvas.parentElement,reduce=matchMedia('(prefers-reduced-motion: reduce)')
 let visible=false,mode='river',phase=0,count=0,age=0,entry=null,seen=false
 let ready=false,failed=false,heard=false,played=false,hintTime=0,shows=0,cutAt=0,hintShowing=false,leaving=false,progress=0,scene
-let detail,spirit,house,guest,pending=null,images,sketch,quay=null
+let detail,spirit,house,guest,pending=null,images,sketch,quay=null,shore=null
 const net=window.navigator?.connection
 const slow=net?.saveData||['slow-2g','2g','3g'].includes(net?.effectiveType)||net?.downlink>0&&net.downlink<2
 function sources(){
@@ -160,7 +160,7 @@ async function prepare(){
   if(signal.aborted||pending!==request)return
   house=parts[0];guest=parts[2]
   garden.length=0
-  detail=makeDetail(house);quay=null
+  detail=makeDetail(house);quay=shore=null
   spirit=window.chengduFigures(parts[1])
   ready=true
   if(parts===images)images=sketch=null
@@ -514,7 +514,7 @@ function makeDetail(source){
  g.fillStyle=v;g.fillRect(0,0,1280,1280);g.restore()
  return c
 }
-// В вертикальном окне под порогом видно ещё полреки. На самом листе дом
+// В крупном плане под порогом видны набережная и вода. На самом листе дом
 // обрывается у камней. Продлеваем кладку по её уклону и отражаем фасад в воде.
 // Один небольшой статический слой на визит. Всё взято из загруженной набережной.
 function paintedQuay(){
@@ -552,6 +552,63 @@ function paintedQuay(){
  const mask=g.createLinearGradient(0,0,0,c.height*104/1060)
  mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000')
  g.globalCompositeOperation='destination-in';g.fillStyle=mask;g.fillRect(0,0,c.width,c.height)
+ const edge=g.createLinearGradient(0,0,c.width,0)
+ for(const [x,a] of [[0,0],[.093,1],[.9,1],[1,0]])edge.addColorStop(x,'rgba(0,0,0,'+a+')')
+ g.fillStyle=edge;g.fillRect(0,0,c.width,c.height)
+ return c
+}
+// За краями фасада продолжаем камень по уклону парапета. Вода и туман
+// закрывают галерею дальнего плана только в момент приближения к двери.
+function banks(quay){
+ const c=document.createElement('canvas')
+ c.width=1536;c.height=640
+ const g=c.getContext('2d')
+ g.scale(.375,.4);g.translate(1280,-200)
+ // На краях продолжается только фактура воды.
+ for(let j=0;j<9;j++)for(let i=0;i<8;i++){
+  g.save();g.translate((i+i%2)*512-1280,200+(j+j%2)*180)
+  g.scale(i%2?-1:1,j%2?-1:1)
+  part(g,1174,931,354,90,-1,-1,514,182);g.restore()
+ }
+ const river=g.createLinearGradient(0,200,0,1800)
+ river.addColorStop(0,'#e1ece9');river.addColorStop(.33,'#c7ddd9ca')
+ river.addColorStop(.53,'#9fb5b342');river.addColorStop(1,'#c7d5cfd4')
+ g.fillStyle=river;g.fillRect(-1280,200,4096,1600)
+ g.globalCompositeOperation='destination-in'
+ const mist=g.createLinearGradient(0,311,0,695)
+ mist.addColorStop(0,'#0000');mist.addColorStop(1,'#000')
+ g.fillStyle=mist;g.fillRect(-1280,200,4096,1600)
+ g.globalCompositeOperation='source-over'
+ // Изгиб ивы уходит в дальнюю дымку слева, на другом краю — сад и камни.
+ const land=document.createElement('canvas');land.width=1240;land.height=680
+ const p=land.getContext('2d')
+ p.scale(.5,.5);p.translate(576,0)
+ // Слева продолжаем кладку по тому же уклону под ивой.
+ p.drawImage(quay,quay.width*614/1536,0,quay.width*668/1536,quay.height*410/1060,-538,987,668,410)
+ part(p,0,0,1536,1024,0,0,1536,1024)
+ p.save();p.translate(1536,0);p.transform(-1,.365,0,1,0,0)
+ part(p,1348,0,188,1024,-368,0,369,1024);p.restore()
+ p.save();p.beginPath();p.rect(-576,0,2480,975);p.clip()
+ p.globalCompositeOperation='destination-in'
+ const edge=p.createLinearGradient(0,0,1900,0)
+ for(const [x,a] of [[0,0],[.058,1],[.77,1],[.89,.81],[1,0]])
+  edge.addColorStop(x,'rgba(0,0,0,'+a+')')
+ p.fillStyle=edge;p.fillRect(-576,0,2480,975)
+ const fade=p.createLinearGradient(0,160,0,724)
+ fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000')
+ p.fillStyle=fade;p.fillRect(-576,0,2480,975)
+ p.restore()
+ p.save();p.beginPath();p.rect(-576,975,704,385);p.clip()
+ p.globalCompositeOperation='destination-in'
+ const corner=p.createLinearGradient(-484,0,80,0)
+ corner.addColorStop(0,'#0000');corner.addColorStop(.83,'black');corner.addColorStop(1,'#0000')
+ p.fillStyle=corner;p.fillRect(-576,975,704,385);p.restore()
+ g.drawImage(land,-576,0,2480,1360)
+ const ends=g.createLinearGradient(-1280,0,2816,0)
+ for(const [x,a] of [[0,0],[.12,.4],[.31,1],[.76,1],[1,.54]])
+  ends.addColorStop(x,'rgba(0,0,0,'+a+')')
+ g.globalCompositeOperation='destination-in'
+ g.fillStyle=ends;g.fillRect(-1280,200,4096,1600)
  return c
 }
 function riverAtDoor(g,scene,time){
@@ -736,8 +793,14 @@ function draw(g){
  g.fillStyle='rgba(243,239,222,'+(.23*a)+')';g.fillRect(0,0,W,H)
  g.globalAlpha=alpha
  g.translate(bx-768*s,by-512*s);g.scale(s,s)
+ if(!scene.portrait&&progress>.38){
+  if(!quay)quay=paintedQuay()
+  if(!shore)shore=banks(quay)
+  g.save();g.globalAlpha*=ease((progress-.38)/.43)
+  g.drawImage(shore,-1280,200,4096,1600);g.restore()
+ }
  facade(g,open,warm,time)
- if(scene.portrait)riverAtDoor(g,scene,time)
+ riverAtDoor(g,scene,time)
  // Постановка отсчитывается от порога прежней декорации (914, 720).
  g.translate(-69,-16)
  if(passing)procession(g,mix(1.1,4.22,clip(u/2.42)),count,time,frozen)

@@ -160,31 +160,31 @@ function bloom(g,x,y,r,turn,opening=1,opacity=1){
 const take=(i,k)=>i*k-Math.floor(i*k)
 function blizzard(g,W,H,t,row,protect,quiet,sky){
  const [first,,,last]=row,reach=last.x-first.x,span=reach*.5+45
- const {ice,wind,gold,squall,dusk,windTime,fallTime,breeze}=sky
+ const {ice,wind,gold,squall,dusk,windTime,fallTime,breeze,sunny}=sky
  const n=quiet?42:Math.round(clamp(W*H/2900,70,176))
- const cx=(first.x+last.x)/2,driven=wind+squall
+ const cx=(first.x+last.x)/2,driven=wind*(1-.92*sunny)+squall
  for(let i=1;i<=n*(1+(quiet?0:1.55));i++){
-  const extra=i>n?clamp(squall+wind*.49+.28*dusk):1
+  const extra=i>n?clamp(squall+.46*ice+.2*wind*(1-sunny)+.14*dusk):1
   if(extra<.01)break
   const a=take(i,.75487766),near=take(i,.6823278)
-  const speed=(.036+.069*near)*Math.max(H,400)
+  const speed=(.034+.06*near)*Math.max(H,400)
   const u=take(i*.618034+fallTime*speed/H,1)
   const sway=(1-ice)*.013*Math.sin(i+t*(.62+near*.5))
   const x=take(a-windTime*(12+near*23)/W+sway,1)*W,y=u*H
   const dx=(x-cx)/span,lane=mix(first.y,last.y,clamp((x-first.x)/reach))
   const dy=(y-lane+first.z*37)/(first.z*63+10)
   const visible=1-protect*ease((1.2-dx*dx-dy*dy)*2.8)
-  g.globalAlpha=(.34+.62*near)*Math.sin(Math.PI*u)**.45*visible*extra*(1-gold*.66)
-  const angle=mix((i*.68+t*.85)%Math.PI,Math.PI*.5+Math.atan(breeze*2+squall*1.83),clamp(ice+driven))
-  oval(g,x,y,(.79+1.72*near)*(1+.56*ice+.51*driven),.52+.66*near,angle,'#fff8ed')
+  g.globalAlpha=(.34+.62*near)*Math.sin(Math.PI*u)**.45*visible*extra*(1-gold*.91-sunny*wind*.94)
+  const angle=Math.PI*.5+Math.atan(breeze*1.58+squall*1.58)+(1-clamp(ice+driven))*.88*Math.sin(i*.68+t*.85)
+  oval(g,x,y,(.79+1.72*near)*(1+.24*ice+.38*driven),.52+.66*near,angle,'#fff8ed')
  }
  for(let j=1;j<=36;j++){
-  const u=take(j*.75488+windTime*(.152+.018*(j%6)),1),f=1.42*u-.21
+  const u=take(j*.75488+windTime*(.079+.009*(j%6)),1),f=1.42*u-.21
   const x=last.x-reach*f
   const arc=Math.sin(Math.PI*u)**.77
   const y=mix(last.y,first.y,f)-first.z*(24+arc*(20+79*protect+10*Math.sin(t*1.1+f*7)))
-    +Math.sin(j*3.1+u*5)*17+8*Math.sin(t*2+j*.67)
-  g.globalAlpha=(.19+.57*protect)*Math.sin(Math.PI*u)*(1-ice)*(1-.67*gold)
+    +Math.sin(j*3.1+u*5)*17+8*Math.sin(t*1.14+j*.67)
+  g.globalAlpha=(.19+.4*protect)*Math.sin(Math.PI*u)*(1-ice)*(1-.67*gold-.67*wind*sunny)
   oval(g,x,y,1.4+j%3*.56,.76,j*.31+t,'#fffae7')
  }
  g.globalAlpha=1
@@ -200,67 +200,196 @@ function shower(g,x,y,t,R,alpha,count=15){
  }
  g.restore()
 }
-// При раскрытии руки снежные хлопья сходятся к пальцам.
-function offering(g,px,py,z,u,quiet){
- const gather=quiet?1:ease(u/1.12)
+// Третий ответ начинается у ладони и возвращается туда с последней вершины.
+function reflectedSun(g,x,y,z,u,opacity){
+ const glow=ease(u/.53)*ease((1.82-u)/1.24)+ease((u-4.22)/1.07)*ease((6.72-u)/1.24)
+ if(glow<.002)return
+ g.save();g.translate(x,y);g.scale(z,z)
+ const light=g.createRadialGradient(0,0,1.8,0,0,33)
+ light.addColorStop(0,'#ffe7a7');light.addColorStop(.28,'#ffb05c83');light.addColorStop(1,'#e46f3900')
+ g.globalCompositeOperation='screen';g.globalAlpha=glow*opacity
+ g.fillStyle=light;g.fillRect(-33,-33,66,66)
+ g.restore()
+}
+// Две неравные струи снега сходятся к цветку. Внешние хлопья сильно
+// разнесены ветром, у раскрывшейся ладони вращение и скорость затихают.
+function offering(g,px,py,z,u,quiet,storm,W,H){
+ const gather=quiet?1:ease((u-.22)/1.37)
  const r=z*(10.3+(quiet?0:Math.sin(u*3)*.74))
  if(!quiet){
   g.save()
-  for(let i=1;i<=27;i++){
-   const k=ease((u-i*.014)/.95)
-   if(k<=0||k>=1)continue
-   const a=i*2.4+.84*k,R=z*(1-k)*(27+take(i,.7123)*58)
-   g.globalAlpha=Math.sin(k*Math.PI)**.45
-   oval(g,px+Math.sin(a)*R,py-6*z-(.68+.46*Math.cos(a))*R,1.8,.85,a,'#fff6dc')
+  const reach=Math.min(z*292,W*.55),height=Math.min(z*205,H*.52)
+  for(let i=1;i<=105;i++){
+   const lead=take(i,.61803),near=take(i,.75487)
+   const travel=1.84+near*1.29
+   const age=u-lead*1.37
+   if(age<=0)continue
+   const phase=age/travel,k=phase%1
+   const side=i%4?1:-1
+   const q=1-k,radius=q*(.58+.46*near)
+   const angle=q*5.2+lead*.79+Math.sin(near*13)*.38
+   const x=px+side*reach*radius*Math.sin(angle)+12*q*Math.cos(u*2.7+i)
+   const y=py-7*z-height*radius*(.68+.46*Math.cos(angle))+10*q*Math.sin(u*2+i)
+   const opacity=phase<1?1:.58*storm
+   g.globalAlpha=ease(k*4)*ease(q*6)*opacity*(.34+.57*near)
+   oval(g,x,y,(1.05+near*1.48)*z,.53+.4*near,side*angle+u,'#fff6dc')
   }
   g.restore()
  }
  bloom(g,px+1.5*z,py-r*.74,r,.13,gather,.96)
 }
 
+// Влага над гребнями. Координаты привязаны к исходному свитку, поэтому
+// смена размера окна не перестраивает рисунок и не сбрасывает ветер.
+function mountainAir(){
+ const w=396,h=210,scale=2.5,count=w*h
+ const c=document.createElement('canvas')
+ c.width=w;c.height=h
+ const ctx=c.getContext('2d'),layer=ctx.createImageData(w,h)
+ const noise=new Float32Array(128*128),warp=new Float32Array(count)
+ const fold=new Float32Array(count),grain=new Float32Array(count)
+ const gully=new Float32Array(count),hollow=new Float32Array(count)
+ let state=8215
+ for(let i=0;i<noise.length;i++){
+  state=(Math.imul(state,1664525)+1013904223)>>>0
+  noise[i]=state/2147483648-1
+ }
+ function air(x,y){
+  const u=Math.floor(x),v=Math.floor(y),a=ease(x-u),b=ease(y-v)
+  const l=u&127,r=(u+1)&127,t=(v&127)<<7,d=((v+1)&127)<<7
+  return mix(mix(noise[t+l],noise[t+r],a),mix(noise[d+l],noise[d+r],a),b)
+ }
+ // Дальний туман задерживается в расщелинах. На ближних скалах
+ // и у тропы слой тоньше, в ложбинах между пиками он собирается снова.
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const n=j*w+i,x=264+scale*i,y=scale*j
+  const ridge=(X,Y,a,b)=>ease(1-((x-X)/a)**2-((y-Y)/b)**2)
+  const rock=ridge(715,297,154,168)+ridge(911,261,95,115)+ridge(1185,240,132,142)
+  gully[n]=1-.81*clamp(rock)
+  hollow[n]=ease((altitude(clamp(x,828,1149))-y+16+6*air(x/22,y/27))/79)
+  warp[n]=17*air(x/168,y/58)+6*air(x/61,y/27)+4*Math.sin(x*.025+y*.064)
+  fold[n]=30*air(x/120,y/91)+7*air(x/29,y/18)
+  grain[n]=air(x*.34,y*.49)
+ }
+ const bank=(height,level,r)=>clamp(1-((height-level)/r)**2)
+ // Разные скорости у мелких прядей и у глубокой тени. При прояснении
+ // туман растворяется на месте, от середины седловины к вершинам.
+ return function draw(g,time,sky,fall,white){
+  const {ice,wind,gold,squall,dusk,sunny}=sky
+  const cover=wind*(1-sunny),sun=wind*sunny
+  const amount=ice+wind+gold+squall+dusk
+  if(amount<.002)return
+  const drift=time*9,steam=layer.data
+  const pulse=13*Math.sin(time*.32)
+  const iceLevel=167+239*fall
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const n=j*w+i,k=n*4,x=264+i*scale,y=j*scale
+   const X=x+fold[n],Y=y+warp[n]
+   const broad=air((X+.62*drift)/148,Y/54+time*.027)
+   const fine=air((X+1.24*drift)/63,Y/20-.69*broad)
+   const curl=air((X+.91*drift)/27,Y/11+.49*fine-.37*broad)
+   const wash=.59*broad+.36*fine+.23*curl+.047*grain[n]
+   const height=Y+13*fine+21*broad
+   const shadow=bank(height,92+pulse+24*wash,127)
+   const rift=ease(1-((x-1014+wash*105)/317)**2)
+   const middle=bank(height,221+23*broad,83)*gully[n]
+   const low=bank(height,304-29*broad,72)
+   const iceFog=bank(height,iceLevel,83)
+   const wisp=bank(Y+6*broad+4*curl,102+pulse,22)
+   const stroke=(shadow*.77+middle*.65+low*.54)*hollow[n]
+   const vapour=cover*stroke+sun*stroke*(1-.88*rift)*.57
+    +ice*iceFog*(.64-.32*fall)+gold*(middle*.38+low*.32)+dusk*middle*.36
+    +wisp*(.48*gold+.49*dusk+.34*sun)
+    +squall*(.29*shadow+.26*middle+.29*low)*hollow[n]+white*stroke*.66
+   const edge=clamp(vapour*.86+.8*wash+.06)
+   const silk=ease(1-Math.abs(edge-.63)*7)*.14
+   const depth=ease(edge)*.67+silk+.15
+   const alpha=clamp(vapour*depth,0,.76)
+   // На просвет остаётся тонкая серебристая кромка. В синей тени
+   // размыв полупрозрачен, сквозь него читаются тушевые грани вершины.
+   const tone=194+wash*28+silk*103+18*white+14*ice-35*cover*shadow-24*dusk
+   steam[k]=tone+36*gold+22*sun-6*cover
+   steam[k+1]=tone+10+10*gold+4*sun
+   steam[k+2]=tone+18+17*dusk-24*gold-27*sun
+   steam[k+3]=255*alpha*ease((524-y)/61)*ease(i/30)
+  }
+  ctx.putImageData(layer,0,0)
+  g.drawImage(c,264,0,990,525)
+ }
+}
+
 // Силуэт четырёх вершин на общем листе snow. Между небом и камнем есть
 // ещё один план — там встаёт солнце. Все координаты в пикселях исходника.
 const horizon=new Path2D('M0 204 L367 207 411 205 426 199 434 196 440 188 444 189 456 176 468 156 477 156 489 149 492 145 501 124 505 125 515 116 528 91 534 97 545 88 554 108 558 110 565 131 569 130 575 136 579 132 587 146 594 148 600 154 613 149 623 140 628 141 647 134 664 112 674 110 686 97 690 100 696 99 708 81 713 81 720 76 730 56 736 55 749 40 756 49 761 51 768 65 775 70 782 70 792 99 801 101 809 115 815 117 821 115 830 127 840 128 846 125 854 140 862 142 874 153 883 147 890 148 901 133 909 131 916 124 926 98 931 99 938 94 942 87 949 94 957 109 967 112 969 111 976 124 986 125 996 136 1004 135 1009 139 1017 155 1026 153 1035 146 1045 137 1056 139 1062 135 1071 123 1076 125 1090 116 1102 90 1110 92 1122 82 1136 109 1141 109 1145 117 1156 123 1164 121 1173 133 1177 134 1184 142 1193 144 1198 149 1254 96 L1254 0 H0Z')
 const summits=[[535,91,112],[751,43,161],[943,87,97],[1120,84,108]]
-// Граница ближнего склона. Низкое облако скрывается за ним.
-const valley=new Path2D('M0 0H1254V94L1249 145 1242 157 1230 150 1229 144 1213 140 1199 148 1184 158 1177 167 1193 167 1195 176 1189 181 1187 205 1174 205 1163 201 1151 207 1145 198 1149 192 1139 183 1123 181 1103 192 1099 201 1112 199 1105 209 1087 220 1094 224 1117 213 1109 226 1105 238 1105 259 1083 272 1094 276 1094 288 1071 283 1052 290 1062 296 1036 319 1041 321 1065 313 1057 322 1050 351 1020 358 970 377 912 388 890 396 859 411 839 424 766 455 631 520 360 550 0 612Z')
 function mountainWeather(repaint){
- let source=[0,0,0,0,0],mode=-1,changed=0,spin=1,previous=0
- let windTime=0,fallTime=0,clothTime=0,turn=0
- const sheet=new Image(),onset=[0,0,0,0,0]
+ let source=[0,0,0,0,0],mode=-1,changed=0,previous=0
+ let windTime=0,fallTime=0,clothTime=0,drift=0,loaded=Infinity
+ const mist=mountainAir(),sheet=new Image(),relief=new Image()
+ const onset=[0,0,0,0,0]
+ let frostReady=Infinity,flash=-Infinity
+ relief.decoding='async'
+ const durationByMode=[1.93,1.58,2.32,2.21,3.35]
  sheet.decoding='async'
  const at=(now,quiet)=>{
-  const progress=quiet?1:ease((now-changed)/(mode===4?1.8:1.04))
+  const progress=quiet?1:ease((now-changed)/(durationByMode[mode]||1))
   return source.map((v,i)=>mix(v,+(i===mode),progress))
  }
+ // У переменчивой сначала полдень, потом тень. Погода меняется без
+ // разворота облаков. Повторный клик начинает переход с текущего света.
+ let shift=0,sunFrom=1,sunTo=1,duration=0
+ function sunshine(now,quiet){
+  if(quiet)return sunTo
+  const age=now-shift
+  if(age<duration)return mix(sunFrom,sunTo,ease(age/duration))
+  const u=(age-duration)%14.4
+  const wave=ease((u-3.95)/3.83)*ease((13.92-u)/4.3)
+  return sunTo?1-wave:wave
+ }
  function call(i,now,quiet){
-  source=at(now,quiet)
-  // Второе касание меняет направление порыва, сохраняя положение облаков.
-  if(i===1)spin=-spin
-  mode=i;changed=onset[i]=now
-  if(i>=0&&!sheet.src){
-   sheet.onload=repaint
+  const active=at(now,quiet)
+  if(i===1){
+   sunFrom=mode===1||active[1]>.001?sunshine(now,quiet):1
+   const moving=now-shift<duration
+   sunTo=mode===1?1-(quiet||moving?sunTo:+(sunFrom>=.5)):1
+   duration=sunFrom===sunTo?0:3.26
+   shift=now
+  }
+  // Повторный жест не возвращает солнце и луну за гребень одним кадром.
+  if(mode!==i){
+   if(active[i]<.003)onset[i]=now
+   mode=i;source=active;changed=now
+  }
+  if(i===2&&(active[i]<.003||now-flash>7.3))flash=now
+  if((i===0||i===2)&&!relief.src){
+   relief.onload=()=>{frostReady=previous;repaint()}
+   relief.src='Арт/слои/sisters-relief.webp'
+  }
+  if((i===2||i===4)&&!sheet.src){
+   sheet.onload=()=>{loaded=previous;repaint()}
    sheet.src='Арт/слои/tagong-mist.webp'
   }
+  return sunTo
  }
  function paint(g,now,quiet,frame){
   const {x,y,k,compact}=frame
   const skyTop=((compact?59:82)-y)/k
-  const w=at(now,quiet),[ice,wind,gold,squall,dusk]=w
-  const elapsed=i=>quiet?3.2:now-onset[i]
+  const [ice,wind,gold,squall,dusk]=at(now,quiet)
+  const elapsed=i=>quiet?7:now-onset[i]
   const dt=quiet?0:clamp(now-previous,0,.1)
   previous=now
-  const eddy=quiet?spin:Math.cos(turn*.82)*spin
-  const breeze=-wind*eddy
-  turn+=dt*(wind+.2)*spin
-  const still=1-.99*ice-.7*gold-.25*dusk
-  windTime+=dt*(still+5.9*breeze+4.4*squall)
-  clothTime+=dt*(still+2.35*wind+2.8*squall)
-  fallTime+=dt*(1-.52*gold+.31*ice+.17*wind+1.1*squall-.25*dusk)
-  const weather={ice,wind,breeze,gold,squall,dusk,windTime,fallTime,clothTime}
-  if(mode<0)return weather
-  const pulse=age=>quiet?1:ease(age/.24)*ease((4.8-age)/1.8)
   const t=quiet?0:now
+  const sunny=sunshine(now,quiet),cloudy=1-sunny
+  const breeze=wind*(.19+.57*cloudy)*(.82+.18*Math.sin(t*.56))
+  const settle=ice*(1-ease((elapsed(0)-1.12)/1.57))
+  const still=1-ice-.65*gold-.38*dusk
+  windTime+=dt*(still+2.6*breeze+2.25*squall)
+  clothTime+=dt*(still+.78*wind+1.23*squall)
+  fallTime+=dt*(1-.64*gold-.29*ice-.69*settle+.15*breeze+.58*squall-.25*dusk)
+  drift+=dt*(.36+.44*wind+.64*squall-.28*ice)
+  const weather={ice,wind,breeze,gold,squall,dusk,windTime,fallTime,clothTime,sunny}
+  if(mode<0)return weather
+  const ready=quiet?1:ease((now-loaded)/1.04)
   g.save();g.translate(x,y);g.scale(k,k)
   function ink(colour,a,blend='source-over'){
    if(a<.002)return
@@ -271,110 +400,155 @@ function mountainWeather(repaint){
    const grad=g.createLinearGradient(0,y0,0,y1)
    grad.addColorStop(0,top);grad.addColorStop(1,bottom);return grad
   }
-  function wash(X,Y,rx,ry,c,alpha,blend='screen'){
+  function wash(X,Y,rx,ry,c,alpha,blend='screen',rotation=0){
    if(alpha<.003)return
    g.save();g.globalCompositeOperation=blend;g.globalAlpha=clamp(alpha)
-   g.translate(X,Y);g.scale(rx,ry)
+   g.translate(X,Y);if(rotation)g.rotate(rotation)
+   g.scale(rx,ry)
    const light=g.createRadialGradient(0,0,0,0,0,1)
-   light.addColorStop(0,c);light.addColorStop(.46,c+'91');light.addColorStop(1,c+'00')
+   light.addColorStop(0,c);light.addColorStop(.42,c+'9a');light.addColorStop(1,c+'00')
    g.fillStyle=light;g.fillRect(-1,-1,2,2);g.restore()
   }
-  // Небольшие оттиски с уже существующего листа. Без сети работают свет, снег и тени.
-  function stamp(rect,X,Y,size,a,mirror=1){
-   if(a<.005||!sheet.naturalWidth)return
+  function stamp(rect,X,Y,size,a){
+   if(a<.003||!sheet.naturalWidth||ready<=0)return
    const [u,v,width,height]=rect,q=sheet.naturalWidth/1254
-   g.save();g.translate(X,Y);g.scale(mirror,1);g.globalAlpha=clamp(a)
+   g.save();g.translate(X,Y);g.globalAlpha=clamp(a*ready)
    g.drawImage(sheet,u*q,v*q,width*q,height*q,-size/2,-size*height/width/2,size,size*height/width)
    g.restore()
   }
-  const bank=[0,443,1254,255],veil=[515,891,700,180]
-  // Строгая. Небо выстуживается. Свет касается только верхних граней,
-  // уходящая вниз пелена обнажает дальний хребет.
+  const print=quiet?1:ease((now-frostReady)/.66)
+  function detail(start,sx,sy,width,height,opacity,blend='source-over'){
+   if(!relief.naturalWidth||opacity*print<.002)return
+   g.save();g.globalCompositeOperation=blend;g.globalAlpha=clamp(opacity*print)
+   g.drawImage(relief,sx-390,sy+start,width,height,sx,sy,width,height)
+   g.restore()
+  }
+  const slow=Math.sin(drift*.15)
+  // Один небесный диск успевает исчезнуть прежде, чем откроется другой.
+  const disc=n=>ease((n-.48)/.45)
+  // Строгая. Туман стекает с гребней и собирается на самом дне ущелья.
   if(ice>.001){
-   ink(glaze('#5690c5','#8db3c4'),.31*ice,'multiply')
-   ink('#305073',.26*ice,'overlay')
-   ink(glaze('#40628b','#95a4b200',35,290),.19*ice)
+   const age=elapsed(0),fall=ease(age/4.15)
+   ink(glaze('#365d89','#5d88b0'),.56*ice,'multiply')
+   ink('#274e7e',.27*ice,'overlay')
    g.save();g.clip(horizon)
-   ink(glaze('#456d90','#a4bec4',0,197),.52*ice)
+   ink(glaze('#14375e','#7599ae',0,205),.72*ice)
    g.restore()
-   for(const [a,b,r] of summits)wash(a,b+32,r,r*.75,'#e1f4ff',.49*ice)
-   const drop=ease(elapsed(0)/2.2)
-   wash(825,157+251*drop,544,61,'#e8e2d5',.41*ice*(1-drop))
-   stamp(bank,761,210+211*drop,676,ice*.49*(1-drop))
+   // Иней медленно выбирает верхнюю грань каждого мазка от гребня до сосен.
+   const front=-42+700*ease(age/3.88)
+   for(let v=0;v<540;v+=18){
+    const amount=ease((front-v)/116)
+    if(!amount)break
+    detail(0,390,v,864,18,ice*amount*(v<144?.59:.88),'screen')
+   }
+   for(const [a,b,r] of summits){
+    wash(a-8,b+35,r*1.35,r*.98,'#d2eeff',ice*(.24+.12*fall))
+    wash(a-41,b+60,14+r*.16,r*.71,'#addbff',ice*fall*.32,'screen',.73)
+   }
+   wash(863,330,640,235,'#688eb2',ice*.21,'multiply')
+   wash(771,481,544,101,'#bcdde6',.19*ice*fall,'screen',-.17)
+   wash(1010,373,299,46,'#c7eafe',ice*.24*fall,'screen',-.19)
   }
-  // Переменчивая. Облака и их тени движутся на разной высоте.
+  // Вторая. В светлую фазу остаётся прохладная тень нижнего облака.
+  // Лучи под длинной полой тучи расходятся по снегу и достигают тропы.
   if(wind>.001){
-   const phase=quiet?.52*spin:Math.sin(turn*.82)
-   const band=814+295*phase
-   ink(glaze('#76749c','#727e8b'),.29*wind,'multiply')
-   wash(band-90,222,353,590,'#524260',.62*wind,'multiply')
-   wash(865-239*phase,182,323,320,'#ffb250',.31*wind)
-   g.save();g.clip(valley)
-   stamp([0,65,1240,352],band,138+39*Math.cos(turn*.82),513,wind*.65)
-   stamp(bank,991-230*phase,256+26*phase,528,wind*.54,-1)
-   stamp(veil,542+280*phase,318-45*phase,378,wind*.55)
-   g.restore()
-  }
-  // Отзывчивая. Ближняя вершина передаёт рассвет соседним гребням.
-  // Обратный отблеск сходит по туману к самому путнику.
-  if(gold>.001){
-   const age=elapsed(2)
-   ink(glaze('#f07227','#ed963d',12,402),.23*gold,'overlay')
-   ink(glaze('#f9c79d','#cbbab1',126,545),.44*gold,'multiply')
+   const shade=wind*cloudy,light=wind*sunny
+   const gap=1014
+   const opening=quiet?.76:ease(elapsed(1)/3.9)
+   const beam=gap-29+96*opening+16*slow
+   ink(glaze('#455673','#697f8a',0,524),.57*shade,'multiply')
+   ink(glaze('#587296','#86969500',0,338),.26*shade)
+   wash(738+80*slow,198,532,479,'#48536c',.4*shade,'multiply')
+   wash(1090-34*slow,321,346,312,'#526277',.37*shade,'multiply')
+   ink(glaze('#b6a794','#847e7a'),.31*light,'multiply')
    g.save();g.clip(horizon)
-   const sy=mix(146,clamp(skyTop+26,92,122),ease(age/2.26))
-   wash(852,sy,179,113,'#f57825',gold*.35)
-   if(sheet.naturalWidth)stamp([55,759,456,456],852,sy,61,.96*gold)
-   else {g.globalAlpha=gold*.82;oval(g,852,sy,25,25,0,'#bf4726')}
-   stamp(veil,841+Math.sin(.36*t)*14,sy+19,146,.92*gold)
+   ink(glaze('#24638a','#bcaf86',12,147),.83*light)
+   wash(gap,87,212,149,'#ffbe72',.31*light)
+   const noon=disc(wind)*ease((sunny-.37)/.63)
+   if(noon>.002){
+    g.save()
+    g.globalAlpha=noon*.88
+    oval(g,gap,88,17,17,0,'#ffefcc')
+    wash(gap,88,67,67,'#ffe8b6',.39*noon)
+    g.restore()
+   }
+   g.restore()
+   wash(beam-88,255,86,403,'#ffe19d',light*.42,'screen',.56-.28*opening)
+   wash(beam-16,248,34,385,'#ffdf97',.29*light,'screen',.31-.33*opening)
+   wash(beam-49,230,19,367,'#ffe197',.17*light,'screen',.44-.31*opening)
+   wash(1120,176,154,518,'#766769',light*.29,'multiply',.44)
+   wash(621,204,192,427,'#77657a',light*.25,'multiply',.48)
+   wash(beam-82,371,241,78,'#ffd583',light*.3,'screen',-.21)
+   wash(979,370,388,190,'#515a73',shade*.3,'multiply',-.18)
+   for(const [a,b,r] of summits)wash(a,b+39,r*1.2,r*.92,'#ffda89',light*.2)
+  }
+  // Отзывчивая. Рассвет обходит вершины справа налево. По низкому
+  // туману к сёстрам возвращается широкая полоса тёплого света.
+  if(gold>.001){
+   const age=elapsed(2),morning=ease(age/4.3),answer=quiet?7:now-flash
+   const sy=mix(166,clamp(skyTop+26,84,117),morning)
+   // Вершины уже в свете, в долине ещё держатся предрассветные тени.
+   ink(glaze('#df8d70','#463762',35,340),gold*.54,'multiply')
+   ink(glaze('#7c486100','#403965',158,458),gold*.21)
+   g.save();g.clip(horizon)
+   ink(glaze('#733051','#ffc49b',0,163),.49*gold)
+   wash(852,sy,364,182,'#ff9944',gold*.47)
+   stamp([55,759,456,456],852,sy,65,.95*disc(gold))
+   if(!sheet.naturalWidth||ready<1){
+    g.globalAlpha=disc(gold)*.79*(sheet.naturalWidth?1-ready:1)
+    oval(g,852,sy,27,27,0,'#bf4726')
+   }
    g.restore()
    for(let j=0;j<4;j++){
-    const [a,b,r]=summits[j],delay=(3-j)*.46
-    const light=ease((age-delay)/.74)
-    wash(a-8,b+43,1.25*r,r,'#ff8930',gold*light*(.14+.27*ease((delay+2.2-age)/1.4)))
-    wash(a-12,b+73,r,78,'#f17931',gold*light*.23,'overlay')
+    const [a,b,r]=summits[j],delay=(3-j)*.76
+    const lit=ease((age-delay)/1.36),pulse=ease((answer-delay)/1.1)*ease((delay+3.45-answer)/1.89)
+    const start=[390,603,869,1016,1254]
+    detail(540,start[j],0,start[j+1]-start[j],222,gold*(lit*.53+pulse*.41))
+    wash(a-8,b+43,1.52*r,r*1.35,'#ff973d',gold*(.18*lit+.33*pulse))
+    wash(a-12,b+73,r,104,'#ec6b2d',gold*lit*.34,'overlay')
    }
-   const back=ease((age-1.42)/2.02)
-   wash(481+back*500,208+back*169,278,85,'#ff9c40',.34*gold*pulse(age))
-   wash(970,372,355,128,'#ffb04e',gold*back*.19)
+   const back=ease((answer-2.37)/3.43)
+   const returnLight=gold*ease((answer-2.1)/1.14)*ease((7.3-answer)/1.97)
+   wash(523+back*462,198+back*176,277,100,'#ff9142',returnLight*.55,'screen',-.14)
+   wash(976,365,376,121,'#ffab63',gold*ease((age-2.9)/2.6)*.4,'screen',-.18)
+   wash(833,487,511,192,'#d56b50',.27*gold*ease((age-2.9)/2.6),'overlay')
   }
-  // Четвёртая сначала ждёт. В снегу с трудом различим перевал.
+  // Перед даром метель постепенно скрывает дальнюю гряду. У рук
+  // остаётся тёмная полоса камня, на которой читается единственный цветок.
   if(squall>.001){
-   ink('#524758',squall*.32,'multiply')
-   g.save();g.clip(valley)
-   ink(glaze('#bfbccc','#decec2',70,342),.42*squall)
-   for(let j=0;j<3;j++){
-    const a=quiet?.44:Math.sin(t*.92+j*.67)
-    stamp(bank,813+a*309,109+86*j+25*a,735,.67*squall,j===1?-1:1)
-   }
-   g.restore()
+   const white=squall*ease(elapsed(3)/3.9)
+   ink(glaze('#594f68','#657891'),squall*.46,'multiply')
+   ink(glaze('#c4c7d4','#dfd8df00',33,426),.44*squall)
+   wash(810,177,684,259,'#e2e8ee',.32*white)
+   wash(881,379,496,112,'#47516e',.28*white,'multiply',-.18)
+   wash(740,453,513,131,'#bfc9d3',.36*white)
   }
-  // После дара — синий час. Путь проявляется от ладони к нижнему краю склона.
+  // После дара — синий час. Свет месяца проходит по седловине и ложится
+  // на склон. Несколько тёплых штрихов проявляются вдоль самой тропы.
   if(dusk>.001){
-   const age=elapsed(4)
-   ink(glaze('#212c59','#4b6181',5,570),.69*dusk,'multiply')
-   ink(glaze('#283664','#38517b',40,556),.27*dusk)
+   const age=elapsed(4),open=ease(age/4.8)
+   ink(glaze('#1a2a57','#435d83',5,570),.74*dusk,'multiply')
+   ink(glaze('#283664','#38517b',40,556),.24*dusk)
    g.save();g.clip(horizon)
    ink(glaze('#101932','#37365b',0,161),dusk*.59)
    for(let j=1;j<=61;j++){
     const X=394+take(j,.67159)*839,Y=5+take(j,.49305)*159
-    g.globalAlpha=dusk*(.54+.34*Math.cos(j+t*1.35))
+    g.globalAlpha=dusk*open*(.46+.21*Math.cos(j+t*.71))
     oval(g,X,Y,j%6?.58:1,j%6?.58:1,0,'#ffefd2')
    }
-   const rise=mix(153,clamp(skyTop+21,89,122),ease(age/2.89))
-   wash(1031,rise,95,95,'#e0e5ff',dusk*.38)
-   g.globalAlpha=dusk*.86;oval(g,1031,rise,18.5,18.5,0,'#f4dac2')
-   g.save();g.clip();stamp([55,759,456,456],1031,rise,39,.135*dusk);g.restore()
-   stamp(veil,1013+12*Math.sin(t*.38),rise+13,148,.43*dusk)
+   const rise=mix(166,clamp(skyTop+21,89,122),open)
+   wash(1031,rise,169,160,'#c7deff',dusk*.5)
+   g.globalAlpha=disc(dusk)*.79;oval(g,1031,rise,20,20,0,'#ffe0bd')
+   g.save();g.clip();stamp([55,759,456,456],1031,rise,43,.12*disc(dusk));g.restore()
    g.restore()
-   for(const [a,b,r] of summits)wash(a,b+24,r*1.05,r*.72,'#b4d2ff',.43*dusk)
-   wash(974,368,211,74,'#e19a56',.36*dusk)
+   for(const [a,b,r] of summits)wash(a,b+28,r*1.33,r*.93,'#b7d4fc',.37*dusk)
+   wash(974,268,129,405,'#b0d7fa',.25*dusk*open,'screen',.34)
+   wash(950,388,348,109,'#f8ae6d',.29*dusk*open,'screen',-.21)
   }
-  // Дорожка следует живописной кромке. Тёплая линия читается и в крупном плане.
+  mist(g,quiet?0:drift,weather,ease(elapsed(0)/4.15),squall*ease(elapsed(3)/3.9))
   if(dusk>.005||gold>.005){
-   const age=elapsed(4)
-   const a=dusk+.33*gold*ease((elapsed(2)-1.7)/1.3)
-   const edge=quiet?1:ease((age-.05)/1.61)
+   const edge=ease((elapsed(4)-.73)/3.63)
+   const a=dusk+.24*gold*ease((elapsed(2)-2.5)/2.96)
    const light=g.createLinearGradient(815,0,1164,0)
    light.addColorStop(0,'#ffc17700');light.addColorStop(.21,'#ffd083')
    light.addColorStop(.77,'#fff0aa');light.addColorStop(1,'#ffae4a00')
@@ -382,16 +556,16 @@ function mountainWeather(repaint){
    g.beginPath()
    for(let X=1127;X>=828;X-=3)g.lineTo(X,altitude(X)+Math.sin(X*.47)*.42)
    g.globalCompositeOperation='screen'
-   for(const [width,opacity] of [[14,.11],[6,.22],[2.3,.73]]){
+   for(const [width,opacity] of [[37,.057],[17,.114],[7,.16],[2.25,.4]]){
     g.globalAlpha=a*opacity;g.lineWidth=width;g.stroke()
    }
    g.restore()
-   wash(1090-224*edge,altitude(1090-224*edge)-4,50,27,'#ffd789',dusk*.8*pulse(age))
+   wash(1070-217*edge,altitude(1070-217*edge)-4,141,54,'#ffd695',dusk*.51*ease((6.2-elapsed(4))/2.15),'screen',-.19)
   }
   g.restore()
   return weather
  }
- return {call,paint,dispose(){sheet.onload=null}}
+ return {call,paint,dispose(){sheet.onload=relief.onload=null}}
 }
 
 // Сыгуньяншань. Вход при открытии панорамы, один общий цикл с пейзажем.
@@ -405,7 +579,8 @@ window.mountSisters=function(box,art,reduce,repaint){
  let now=0,start=null,seen=false,opened=false,given=false,offered=-Infinity,firstGift=-Infinity,hide=false
  let row=[],W=0,H=0,dpr=1,short=false
  const climate=mountainWeather(repaint)
- let view
+ let view,warmth=0,lastFrame=0
+ const wrists=[0,0,0,0]
  const since=[-Infinity,-Infinity,-Infinity,-Infinity],release=[Infinity,Infinity,Infinity,Infinity]
  const hands=labels.map((label,i)=>{
   const button=document.createElement('button')
@@ -426,16 +601,16 @@ window.mountSisters=function(box,art,reduce,repaint){
     if(opened||given){
      if(!given)firstGift=now
      given=true;opened=false;offered=now;ui.dataset.offering='given'
-     button.setAttribute('aria-label','Четвёртая сестра. Вновь поднять ветер над тропой')
+     button.setAttribute('aria-label','Четвёртая сестра. Вернуться к лунной тропе')
     }else{
      opened=true;ui.dataset.offering='open'
      button.setAttribute('aria-label','Четвёртая сестра. Оставить снежный цветок в ладони')
     }
    }
    if(i===3&&row[i])target(button,row[i],i)
-   climate.call(i===3&&given?4:i,now,reduce.matches)
+   const sunny=climate.call(i===3&&given?4:i,now,reduce.matches)
    ui.dataset.answer=String(i+1)
-   status.textContent=['Ветер стих. Снег падает отвесно над ледяными горами.','Ветер гонит облака и тени по склонам.','Свет переходит от вершины к вершине и возвращается на тропу.',given?'Сестра приняла дар. Метель разошлась и в сумерках засветилась тропа.':'В метели на ладони сестры собирается снежный цветок. Коснитесь ещё раз, чтобы оставить его ей.'][i]
+   status.textContent=['Ветер стих. Иней ложится на ветви, снег падает отвесно.',sunny?'Солнце освещает тропу. Над хребтом собираются тучи.':'Тучи закрывают солнце. Тень ложится на склон.','Рассвет окрасил снежные вершины. Свет возвращается на тропу.',given?'Сестра приняла дар. Метель разошлась и в сумерках засветилась тропа.':'В метели на ладони сестры собирается снежный цветок. Коснитесь ещё раз, чтобы оставить его ей.'][i]
    repaint()
   }
   ui.append(button)
@@ -492,31 +667,43 @@ window.mountSisters=function(box,art,reduce,repaint){
  function draw(g,time){
   if(hide||!row.length)return
   const quiet=reduce.matches
-  now=time
+  const dt=clamp(time-lastFrame,0,.1)
+  now=lastFrame=time
   if(start===null)start=time
   const t=quiet?0:time-start
   const age=i=>since[i]===-Infinity||quiet&&release[i]!==Infinity?Infinity:quiet?1.52:now-since[i]
-  const opacity=i=>1-ease((now-release[i])/.67)
-  const giftAge=quiet?1.4:now-offered,protect=given?(quiet?1:ease((now-firstGift)/.85)):0
+  const opacity=i=>1-ease((now-release[i])/1.08)
+  const giftAge=quiet?1.4:now-offered,protect=given?(quiet?1:ease((now-firstGift)/2.45)):0
   g.save();g.scale(dpr,dpr)
   const sky=climate.paint(g,now,quiet,view)
+  // Общая цветокоррекция высветляет охру. Лёгкий тёплый тон возвращается
+  // только в солнечную фазу и на рассвете, не затрагивая статью или карту.
+  const tone=Math.round(17*sky.sunny*sky.wind+10*sky.gold)
+  if(tone!==warmth){
+   warmth=tone
+   g.canvas.style.filter='url(#silkBalance)'+(tone?' sepia('+tone+'%)':'')
+  }
   blizzard(g,W,H,t,row,protect,quiet,sky)
   const palms=row.map((p,i)=>{
    const u=age(i)
-   const lift=i===3&&opened?ease(u/.41):i===3&&given?ease((1.82-giftAge)/.88):ease(u/.35)*ease((2.12-u)/.76)*opacity(i)
-   return walk(g,p,i,sky.clothTime,lift,sky)
+   // Первая опускает ладонь вместе с ветром, вторая ведёт за собой
+   // солнечный просвет, третья встречает возвращающийся с гор свет.
+   const gesture=i===0?ease(u/.46)*ease((1.85-u)/1.23):
+    i===1?ease(u/.76)*ease((3.11-u)/1.48):
+    ease(u/.74)*ease((2.4-u)/1.15)+.85*ease((u-3.45)/1.37)*ease((6.82-u)/1.21)
+   const lift=i===3&&opened?ease(u/.64):i===3&&given?ease((1.82-giftAge)/.88):gesture*opacity(i)
+   wrists[i]=mix(wrists[i],lift,quiet?1:1-Math.exp(-dt*12))
+   return walk(g,p,i,sky.clothTime,wrists[i],sky)
   })
   // Снег становится цветком только в протянутой руке четвёртой.
   const [px,py]=palms[3],z=row[3].z
-  if(opened)offering(g,px,py,z,age(3),quiet)
+  if(opened)offering(g,px,py,z,age(3),quiet,sky.squall,W,H)
   if(given&&!quiet&&giftAge<1.6){
    const f=ease(giftAge/.79)
    bloom(g,px+z,py-7*z,10*z*(1-f),.13,1,1-f)
    shower(g,px,py-4*z,giftAge/1.56,49*z,.93,21)
   }
-  for(let i=0;i<3;i++){
-   if(!quiet&&age(i)<.72)shower(g,...palms[i],age(i)/.72,19*row[i].z,.76*opacity(i),8)
-  }
+  if(!quiet&&age(2)<6.82)reflectedSun(g,...palms[2],row[2].z,age(2),opacity(2))
   // Один проход руки при входе. Наведение ничего не запускает и не отменяет.
   const cursor=(t+.16)/1.74,index=Math.floor(cursor)
   if(!quiet&&!seen&&cursor>=0&&index<4){
