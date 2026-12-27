@@ -554,7 +554,7 @@ const vision=(()=>{
   if(window.mountChengdu)return Promise.resolve(window.mountChengdu)
   if(!riverScript)riverScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/river.js?v=20261226chengdu12'
+   script.src='Арт/river.js?v=20261227chengdu13'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountChengdu)riverScript=null
@@ -673,7 +673,8 @@ const vision=(()=>{
   const huang=id==='huanglong'
   const tears=id==='tears'
   const tagong=id==='tagong'
-  const sheet=id==='siguniang'?['mountSisters','Арт/sisters.js?v=snow2']:
+  const sheet=id==='siguniang'?['mountSisters','Арт/sisters.js?v=weather3']:
+   id==='hailuo'?['mountHailuo','Арт/hailuo.js?v=city2']:
    id==='gongga'?['mountGongga','Арт/gongga.js?v=rope8']:
    id==='kangding'?['mountKangding','Арт/kangding.js?v=pass10']:null
   let gorge=null,wind=null,sketch=null
@@ -760,6 +761,8 @@ const vision=(()=>{
    if(gorge?.playing()){gorge.draw(g,t);return}
    g.drawImage(still,0,0)
    if(gorge){gorge.draw(g,t);return}
+   // Свои планы тумана, вписанные между грядами. Общую дымку здесь не накладываем.
+   if(sheetScene&&id==='hailuo'){sheetScene.draw(g,t);return}
    g.save();g.translate(ox,oy);g.scale(unit,unit)
    if(!sheetScene||id!=='kangding'&&id!=='gongga')details(g,id,t,still,ox,oy,unit,paint)
    g.restore()
@@ -1256,13 +1259,6 @@ function details(g,id,t,still,ox,oy,k,paint){
    stroke(x-r,y,x+r,y,'#fffbea',.54);stroke(x,y-r*1.6,x,y+r*1.6,'#fffbea',.54)
    plume(x-27,y+37,40,17,i/3)
   }
- }else if(id==='hailuo'){
-  for(const [x,y,s] of [[318,209,1],[326,209,.88],[355,211,.72]]){
-   for(let i=0;i<4;i++){
-    const u=(i*.25+t*.115+x*.31)%1
-    paint.steam(g,x+u*28+4*Math.sin(t*1.3+i)*u,y-u*67*s,.26+u*s,Math.sin(u*Math.PI)*.83)
-   }
-  }
  }else if(id==='kangding'){
   paint.rapids(g,t)
  }else if(id==='siguniang'){
@@ -1329,7 +1325,6 @@ function paintLayers(id,art,boats,wheel,stand){
   layers.skiff=cut(435,137,11,7,'M435.5 141.5L437.5 140.6L438.5 139L440 139L442 137.5L443 139L445 138L444 140L439 142.5L436 142.4Z',boats)
  }
  if(id==='tears')layers.fog=cut(55,127,99,36)
- if(id==='hailuo')layers.steam=cut(320,155,42,32)
  if(id==='emei'){
   // Проба чистой бумаги внутри диска, выше полосы облаков.
   const disc=document.createElement('canvas');disc.width=disc.height=96
