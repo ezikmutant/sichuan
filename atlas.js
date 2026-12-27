@@ -554,7 +554,7 @@ const vision=(()=>{
   if(window.mountChengdu)return Promise.resolve(window.mountChengdu)
   if(!riverScript)riverScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/river.js?v=20261227chengdu14'
+   script.src='Арт/river.js?v=20261227chengdu15'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountChengdu)riverScript=null
