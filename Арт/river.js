@@ -118,7 +118,7 @@ const {sin,cos,PI,min,max,abs}=Math
 const clip=r=>min(1,max(0,r)),ease=t=>(t=clip(t),t*t*(3-2*t)),mix=(a,b,k)=>a+(b-a)*k
 const page=document.body,host=canvas.parentElement,reduce=matchMedia('(prefers-reduced-motion: reduce)')
 let visible=false,mode='river',phase=0,count=0,age=0,entry=null,seen=false
-let ready=false,failed=false,heard=false,played=false,hintTime=0,shows=0,cutAt=0,hintShowing=false,leaving=false,progress=0,scene
+let ready=false,failed=false,heard=false,played=false,answered=false,hintTime=0,shows=0,cutAt=0,hintShowing=false,leaving=false,progress=0,scene
 let detail,spirit,house,guest,pending=null,images,sketch,quay=null,shore=null
 const net=window.navigator?.connection
 const slow=net?.saveData||['slow-2g','2g','3g'].includes(net?.effectiveType)||net?.downlink>0&&net.downlink<2
@@ -189,6 +189,18 @@ controls.innerHTML=`<style>
 .chengdu-door button:focus-visible{outline:2px solid #781d2b}
 .chengdu-door .leave,.chengdu-door .speak,.chengdu-door .answers,.chengdu-door .end{position:absolute;isolation:isolate;white-space:normal;text-align:center}
 .chengdu-door .speak,.chengdu-door .answers,.chengdu-door .end{transform:translate(-50%,-50%)}
+.chengdu-door .invitation{
+ position:absolute;top:calc(4vh + 58px);transform:translateX(-50%);white-space:nowrap;
+ padding:7px 24px 8px;color:#422927;font:normal 20px/1.3 var(--serif,Georgia,serif);
+ background:linear-gradient(93deg,transparent,#faf4e5ef 9% 91%,transparent);
+ animation:chengdu-result .45s ease-out both
+}
+body[data-sheet] .chengdu-door .invitation{
+ top:calc(var(--top) + 53px);font-size:clamp(16px,4.6vw,19px);padding:6px 20px
+}
+@media(orientation:landscape) and (min-width:510px){
+ body[data-sheet] .chengdu-door .invitation{top:calc(var(--top) + 5px);font-size:17px}
+}
 .chengdu-door .speak{
   transform:translate(-35%,-100%);pointer-events:none;white-space:nowrap;line-height:1;
   font:italic 23px/1.15 Georgia,serif;padding:11px 22px 30px;color:#422927;
@@ -234,9 +246,10 @@ body[data-sheet] .chengdu-door .again{min-height:48px;min-width:120px}
  body[data-sheet] .chengdu-door .answers{bottom:max(9px,env(safe-area-inset-bottom))}
  body[data-sheet] .chengdu-door .answers button{min-height:46px}
 }
-@media(prefers-reduced-motion:reduce){.chengdu-door :is(.end,.answers){animation:none}}
+@media(prefers-reduced-motion:reduce){.chengdu-door :is(.invitation,.end,.answers){animation:none}}
 </style>
 <button type="button" class="leave panorama-exit">← К реке</button>
+<div class="invitation" hidden>Хозяин зовёт вас в дом.</div>
 <div class="speak" hidden>
 <svg viewBox="0 0 200 68" preserveAspectRatio="none" aria-hidden="true">
 <path d="M25 2 Q50 -.2 88 1.6 Q155 0 178 3 C208 6 205 46 178 47 Q147 49 90 48 Q87 59 70 68 Q76 57 73 48 Q43 49 19 46 C-5 43 -7 5 25 2Z" fill="#fff9eb" stroke="#674a3a" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
@@ -251,11 +264,11 @@ body[data-sheet] .chengdu-door .again{min-height:48px;min-width:120px}
 host.append(controls)
 const el=s=>controls.querySelector(s)
 const back=el('.leave'),again=el('.again'),words=el('.words'),speak=el('.speak'),enter=el('.step-in'),end=el('.end')
-const speech=el('.speak span'),options=el('.answers'),stay=el('.stay')
+const invitation=el('.invitation'),speech=el('.speak span'),options=el('.answers'),stay=el('.stay')
 const phrases=['Входите.','Прошу в дом.','Милости прошу.']
 function say(str){if(words.textContent!==str)words.textContent=str}
 function clear(){
- speak.hidden=true;options.hidden=true;end.hidden=true
+ invitation.hidden=true;speak.hidden=true;options.hidden=true;end.hidden=true
 }
 function start(){
  if(leaving||pending||signal.aborted)return
@@ -263,10 +276,10 @@ function start(){
  if(!visible&&sketch&&complete())ready=false
  if(!ready){prepare();return}
  page.setAttribute('data-chengdu-door','')
- clear();controls.hidden=false;count=0;phase=0;age=0;seen=false
+ clear();controls.hidden=false;invitation.hidden=false;count=0;phase=0;age=0;seen=false
  mode=visible?'invitation':'approach'
  visible=true;heard=true;hintShowing=false;wake()
- say('У порога дома в Чэнду.')
+ say(invitation.textContent)
 }
 function close(restoreFocus=false){
  pending=null;note.hidden=true
@@ -293,6 +306,7 @@ function backdrop(p){
 function answer(yes){
  if(!visible||leaving||mode!=='invitation'||options.hidden)return
  clear()
+ answered=true
  cutAt=phase
  mode=yes?(count<2?'lost':'safe'):(count<2?'pass':'offended')
  phase=0;wake()
@@ -353,14 +367,14 @@ function spot(point,left){
 function hit(p,s){
  if(!entry)return false
  const x=(p.x-entry.x)*s,y=(p.y-entry.y)*s
- return abs(x)<=max(24,s*26)&&y>=-max(22,16*s)&&y<=max(23,s*17,hintShowing?34:0)
+ return abs(x)<=max(24,s*26)&&y>=-max(22,16*s)&&y<=max(23,s*17,hintShowing?45:0)
 }
 function sign(g,t,W,H,drawer,busy){
  if(visible||!entry)return
  if(t>.18&&!failed&&!images&&!ready)warm()
  const {x,y}=entry.pos
  // Учитываем время видимой панорамы. Игры с лодками не откладывают второй жест.
- if(!heard&&((shows===0&&t>=1.45&&(!busy||t>3.5))||(shows===1&&t-hintTime>=34))){
+ if(!heard&&((shows===0&&t>=.48&&(!busy||t>2))||(shows===1&&t-hintTime>=22))){
   hintTime=t;shows++
  }
  const u=t-hintTime
@@ -378,11 +392,13 @@ function sign(g,t,W,H,drawer,busy){
  g.save();g.globalAlpha*=.79+pulse*.21
  oval(g,x,y,2.4+.68*pulse,3.8+.52*pulse,'#fff5b9')
  g.restore()
- hintShowing=!heard&&!!hintTime&&u<7.2
+ hintShowing=!heard&&!!hintTime&&u<9.5
  if(hintShowing){
-  const k=min(1.05,max(.83,W/1440))
-  const f=reduce.matches?0:Math.pow(sin(PI*clip((u-.52)/2.35)),4)
-  drawer(g,x+(1-f)*4,y+2+(1-f)*5,k,.96*ease(u/.46)*(1-ease((u-6.1)/1.1)))
+  // Подводим палец к самому свету три раза, с паузой между касаниями.
+  const k=min(1.2,max(1.01,W/1230))
+  const beat=reduce.matches?0:sin(PI*clip(((u+2.55)%2.9)/1.55))**2
+  drawer(g,x+1+(1-beat)*3,y+3+(reduce.matches?3:9*(1-beat)),k,
+    ease(u/.34)*(1-ease((u-8.5)/1)))
  }
 }
 function glow(g,x,y,r,a,b,alpha){
@@ -830,7 +846,7 @@ function draw(g){
   strike(g,u,time,frozen,pose)
   g.restore()
  }
- // В мобильной игре место над крышей оставляем для выхода.
+ // Отсчитываем середину сцены от правого края статьи.
  const place=(el,x,y)=>{
   const X=Math.round(x)+'px',Y=Math.round(y)+'px'
   if(el.style.left!==X)el.style.left=X
@@ -839,7 +855,9 @@ function draw(g){
  controls.classList.toggle('compact',compact);controls.classList.toggle('low',low)
  const offset=W-w
  place(back,offset+12,12)
-  // Кончик реплики находится в глубине проёма при любом размере окна.
+ const center=Math.round(mid)+'px'
+ if(invitation.style.left!==center)invitation.style.left=center
+ // Кончик реплики находится в глубине проёма при любом размере окна.
  place(speak,bx+(854-768)*s,by+(439-512)*s)
  if(!speak.hidden){
   const opacity=hurt?ease((u-.32)/.34)*(1-ease((u-1.29)/.48)):ease((u-.43)/.38)
@@ -866,7 +884,7 @@ window.addEventListener('keydown',key,{signal,capture:true})
 for(const el of [back,again,enter,stay,options,end])el.onpointerdown=e=>e.stopPropagation()
 back.onclick=retreat;enter.onclick=()=>answer(true);stay.onclick=()=>answer(false)
 again.onclick=()=>{start();canvas.focus({preventScroll:true})}
-return {draw,start,close,outside,backdrop,tick,spot,sign,hit,camera,get active(){return visible},get loading(){return !!pending||!note.hidden},get quiet(){return !leaving&&mode==='invitation'&&phase>=2},
+return {draw,start,close,outside,backdrop,tick,spot,sign,hit,camera,get answered(){return answered},get active(){return visible},get loading(){return !!pending||!note.hidden},get quiet(){return !leaving&&mode==='invitation'&&phase>=2},
  get rest(){return visible&&!leaving&&(!end.hidden||(reduce.matches&&mode==='invitation'&&phase>=2))},
  state(){return {ready,loading:!!pending,failed,mode,count:count+1,phase,spot:entry?.pos,heard,played,shows,hintShowing,progress,leaving,seen,explained:!end.hidden}},
  dispose(){
@@ -1171,6 +1189,7 @@ canvas.setAttribute('aria-label','Чэнду. Две лодки. Перетащ�
 canvas.tabIndex=0
 let still=null,lastMatrix=null,geometry,observer
 let W=0,H=0,dpr=1,scale=1,ox=0,oy=0,active=false,destroyed=false,t=0,last=0,raf=0,press=null,skipped=false
+let boatHintAt=null,boatHint=null
 let used=false,archTime=-100,leg=1,turn=0
 let left=0,right=1,miniTop=1
 const keys=new Set(),rings=[],wake=[],pools=[],lights=[],stats={passes:0,docks:0,arrivals:0}
@@ -1229,7 +1248,9 @@ function frame(){
  const L=atlas&&!m?Math.max(0,document.querySelector('#panel').getBoundingClientRect().right-r.left):0
  const R=atlas?Math.max(r.width*.59,view.left-r.left):r.width
  const top=atlas?view.top-r.top:r.height
- const next=[r.width,r.height,L,R,top,m,window.devicePixelRatio].join('/')
+ const toggle=m&&document.querySelector('#miniToggle')?.getBoundingClientRect()
+ const riverEdge=toggle?.width?Math.min(R,toggle.left-r.left):R
+ const next=[r.width,r.height,L,R,top,riverEdge,m,window.devicePixelRatio].join('/')
  if(next===geometry)return
  geometry=next
  still=null
@@ -1247,6 +1268,12 @@ function frame(){
  if((!atlas||m)&&W<350*scale){
   // В высокой отдельной версии и при свёрнутой статье видим оба выхода.
   scale=W/350;ox=W*.5-868*scale
+ }
+ // На коротком экране корпус попадал под стрелку сворачивания мини-карты.
+ // Оставляем у обеих лодок место для пальца, сохраняя положение карты.
+ if(m&&ox+857*scale>riverEdge-32){
+  scale=Math.max(scale,(W-riverEdge+32)/(1253-857))
+  ox=clamp(riverEdge-32-857*scale,W-1253*scale,0)
  }
  oy=visH-623.8*scale
  hall.spot(onScreen,L)
@@ -1323,6 +1350,7 @@ function hit(p,b){
   Math.hypot(u/((b.small?35:58)*size(b)*scale+3),v/(Math.max(32,(b.small?17:28)*size(b)*scale))))
 }
 function atBoat(p){
+ if(boatHint&&Math.hypot((p.x-boatHint.x)*scale,(p.y-boatHint.y)*scale)<19)return boats[boatHint.index]
  const a=hit(p,boats[0]),b=hit(p,boats[1])
  if(Math.min(a,b)>1)return null
  const v=boats[a<=b?0:1]
@@ -1349,7 +1377,7 @@ function splash(x,y,strong=1){
  rings.push({x,y,time:t,amp:strong});if(rings.length>16)rings.shift()
 }
 function choose(b){
- chosen=b;b.selected=t;used=true
+ chosen=b;b.selected=t;used=true;boatHint=null
 }
 // За обеими границами рисунка движение продолжается. На входе появляется
 // другая лодка того же класса с новым пассажиром или грузом.
@@ -1837,7 +1865,34 @@ function land(g){
   })
  }
 }
-// Для приглашения в дом выбран киноварный оттиск.
+// Время реки останавливается внутри дома. Отсчёт начинается после возврата.
+function suggestBoat(){
+ boatHint=null
+ if(used||!hall.answered||hall.loading||press||boatHintAt!==null&&t-boatHintAt>=6.8)return
+ for(let index=0;index<boats.length;index++){
+  const b=boats[index],p=onScreen(b.x,b.y)
+  const above=p.y+49>H-16
+  if(p.x<left+34||p.x>W-30||p.y<(above?65:20)||p.y>H-20||
+     (p.y+(above?12:48)>miniTop&&p.x>right-32))continue
+  if(boatHintAt===null)boatHintAt=t
+  const u=t-boatHintAt-.8
+  if(u<0)return
+  // Два коротких движения к носу, без перемещения самой лодки.
+  const phase=u%3
+  const drag=reduce.matches?0:(smooth((phase-.55)/1.45)-.5)*Math.min(32,scale*32)
+  const opacity=reduce.matches?1:smooth(phase/.38)*smooth((3-phase)/.57)
+  if(opacity<.06)return
+  const x=p.x+drag,y=p.y-4-drag*.32
+  ctx.save();ctx.translate(x,y);ctx.rotate((above?3.38:.93)-.72)
+  scrollHand(ctx,0,0,clamp(W/1370,.94,1.08),opacity)
+  ctx.restore()
+  // За ладонь также можно потянуть судно.
+  boatHint={index,x:(x-ox-11)/scale,y:(y-oy+(above?-21:21))/scale}
+  return
+ }
+}
+// Другие сборщики забирают общий оттиск от scrollHand до начала draw.
+ // Всё, что относится только к реке, держим за пределами этого блока.
 function scrollHand(g,x,y,k,alpha){
  g.save();g.translate(x,y);g.rotate(.72);g.scale(k*.97,k*.97)
  g.lineCap='round';g.lineJoin='round';g.globalAlpha=alpha
@@ -1882,8 +1937,11 @@ function draw(){
  }else still=null
  }
  ctx.restore()
- if(hall.active)hall.draw(ctx)
- else hall.sign(ctx,t,W,H,scrollHand,!!press||boats.some(b=>b.state!=='free'&&b.state!=='moored'))
+ if(hall.active){boatHint=null;hall.draw(ctx)}
+ else{
+  hall.sign(ctx,t,W,H,scrollHand,!!press||boats.some(b=>b.state!=='free'&&b.state!=='moored'))
+  suggestBoat()
+ }
  ctx.restore()
 }
 function tick(now){
@@ -1919,7 +1977,7 @@ if(atlas&&typeof MutationObserver!=='undefined'){
 }
 const debug=()=>{
  const toScreen=(x,y)=>{const a=onScreen(x,y),r=canvas.getBoundingClientRect();return vec(a.x+r.left,a.y+r.top)}
- return {boats:boats.map(b=>({...b,pos:toScreen(b.x,b.y)})),selected:boats.indexOf(chosen),scale,stats:{...stats},time:t,used,
+ return {boats:boats.map(b=>({...b,pos:toScreen(b.x,b.y)})),selected:boats.indexOf(chosen),scale,stats:{...stats},time:t,used,boatHint:boatHint&&{index:boatHint.index,...toScreen(boatHint.x,boatHint.y)},
   bridge:toScreen(897,448),dock:toScreen(725,531),water:toScreen(820,508),far:toScreen(936,329),near:toScreen(852,532),up:toScreen(1012,258),down:toScreen(750,614),bend:toScreen(1014,282),hall:hall.state()}
 }
 if(new URLSearchParams(location.search).has('riverQA'))window.riverState=debug
