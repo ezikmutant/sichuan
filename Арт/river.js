@@ -370,10 +370,8 @@ function sign(g,t,W,H,drawer,busy){
   oval(g,x,y,3.8,5.1,'#fff5b9')
   return
  }
- if(played){
-  glow(g,x,y,max(9,min(14,W*.011)),'#ffdea6','#f88244',.28+.17*pulse)
-  return
- }
+ // В дом можно вернуться после любой развязки. Огонёк остаётся таким же
+ // ярким, как при входе на панораму, а рука после первого визита исчезает.
  const r=max(18,min(33,W*.024))
  glow(g,x,y,r*(.83+.47*pulse),'#fff3b1','#e64516',.52+.34*pulse)
  glow(g,x,y,9+4*pulse,'#fffada','#ff9424',.93)

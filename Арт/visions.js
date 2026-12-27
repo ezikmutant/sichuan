@@ -93,7 +93,7 @@ const vision=(()=>{
   if(window.mountChengdu)return Promise.resolve(window.mountChengdu)
   if(!riverScript)riverScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/river.js?v=20261227chengdu13'
+   script.src='Арт/river.js?v=20261227chengdu14'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountChengdu)riverScript=null
@@ -198,14 +198,72 @@ const vision=(()=>{
   }))
   return modules.get(name)
  }
- function stop(){dispose?.();dispose=null;setLayout=null}
+ // Очередь общая для непрерывного листания. У двух пар мест общий
+ // лист, поэтому ключом служит адрес WebP, а не идентификатор места.
+ const prepared=new Map()
+ let ahead=null,pump=null,lastPlace=-1
+ const sheetURL=id=>'Арт/слои/'+scenes[id][0]+'.webp?v=20261216k'
+ function smallScreen(w,limit){
+  const net=navigator.connection
+  return w<limit||navigator.deviceMemory<=4||net?.saveData||['slow-2g','2g','3g'].includes(net?.effectiveType)
+ }
+ function paperURL(id,w){
+  if(id==='chengdu')return 'Арт/Река.webp?v=20261222chengdu9'
+  if(id==='huanglong')return 'Арт/'+(smallScreen(w,600)?'Хребет-1152':'Хребет')+'.webp?v=20261222huang12'
+  if(id==='zigong')return 'Арт/'+(smallScreen(w,590)?'Шахты-864':'Шахты')+'.webp?v=20261226salt13'
+  return sheetURL(id)
+ }
+ function release(img){
+  if(img?.src&&img.complete===false)img.removeAttribute('src')
+ }
+ function detachAhead(){
+  const image=ahead?.image
+  if(image)image.onload=image.onerror=null
+  ahead=null
+  return image
+ }
+ function cancelWarm(){
+  pump=null
+  release(detachAhead())
+  prepared.clear()
+ }
+ function preload(url){
+  if(ahead?.url===url)return
+  release(detachAhead())
+  const image=new Image()
+  ahead={url,image}
+  image.decoding='async';image.fetchPriority='low'
+  image.onload=image.onerror=()=>{
+   if(ahead?.image!==image)return
+   detachAhead()
+   // Ошибку пропускаем до явного входа. Иначе очередь будет снова и
+   // снова запрашивать один недоступный лист.
+   prepared.set(url,image.naturalWidth?image:null)
+   pump?.()
+  }
+  image.src=url
+ }
+ function stop(continueReading=false){
+  pump=null
+  dispose?.();dispose=null;setLayout=null
+  if(!continueReading)cancelWarm()
+ }
+
  function start(id,mode){
   if(mode==='scroll'||mode==='moon')layout=mode
-  let previous=layout==='moon'&&document.querySelector('.painted-scroll canvas.scene-ready:not([data-sail])')
-  stop()
+  const url=layout==='moon'&&has(id)?paperURL(id,innerWidth):null
+  // Если лист уже в пути, его получает текущая сцена. Переход на ещё
+  // не запрошенный лист немедленно освобождает очередь для него.
+  let art=url&&(ahead?.url===url?detachAhead():prepared.get(url))
+  if(art?.complete&&!art.naturalWidth)art=null
+  const loadedOnEntry=!!art?.naturalWidth
+  if(!art)release(detachAhead())
+  stop(!!url)
   if(!has(id))return
-  const [file,half,focus,single]=scenes[id],art=new Image()
-  const source='Арт/слои/'+file+'.webp?v=20261216k'
+  const [,half,focus,single]=scenes[id]
+  const source=sheetURL(id)
+  art=art||new Image()
+  art.decoding='async';art.fetchPriority='high'
   const chengdu=id==='chengdu'
   const salt=id==='zigong'
   const shu=id==='sanxingdui'
@@ -217,24 +275,20 @@ const vision=(()=>{
    id==='gongga'?['mountGongga','Арт/gongga.js?v=rope8']:
    id==='kangding'?['mountKangding','Арт/kangding.js?v=pass10']:null
   let gorge=null,wind=null,sketch=null
-  if(!tagong&&!shu&&!huang&&!chengdu&&!salt&&!tears)art.src=source
   let memory=null,waiting=false
   function syncLake(){
    if(!lake||!alive)return
    if(layout!=='moon'){
     memory?.dispose();memory=null;resume();return
    }
-   if(!ready||memory||waiting)return
+   if(memory||waiting)return
    if(window.mountLakeMemory){
+    if(!ready)return
     memory=window.mountLakeMemory(box,art,reduce,()=>{if(alive&&ready)render(elapsed)},c)
     fit();resume();return
    }
    waiting=true
-   const script=document.createElement('script')
-   script.src='Арт/lake-memory.js?v=lake10'
-   script.onload=()=>{waiting=false;script.remove();if(window.mountLakeMemory)syncLake()}
-   script.onerror=()=>{waiting=false;script.remove()}
-   document.head.append(script)
+   loadSheet('mountLakeMemory','Арт/lake-memory.js?v=lake10').then(mount=>{waiting=false;if(mount)syncLake()})
   }
   let sheetScene=null
   function syncSheet(){
@@ -256,16 +310,91 @@ const vision=(()=>{
   let port=null,loading=false
   const lake=id==='jiuzhaigou',box=document.createElement('div')
   box.className='painted-scroll';box.setAttribute('aria-hidden','true')
+  box.dataset.scene=id
   document.body.prepend(box)
   // Для частой перерисовки реки на телефонах используем программный холст.
   const river=id==='kangding'&&(document.body.hasAttribute('data-sheet')||matchMedia('(pointer:coarse)').matches)
   const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:river})
   const still=document.createElement('canvas'),ctx=still.getContext('2d')
-  if(previous){previous.getAnimations().forEach(a=>a.cancel());previous.style.animation='none';box.append(previous);c.style.animation='none'}
   box.append(c)
   // Баланс бумаги. Выделяем охристую составляющую, сохраняя холодную тушь.
   if(!single&&!river)c.style.filter='url(#silkBalance)'
-  let cancelEvent
+  let cancelEvent,failed=false,direction=1,decodedNeighbor
+  function trackDirection(){
+   if(typeof places==='undefined')return
+   const pos=places.findIndex(p=>p[0]===id)
+   if(pos===lastPlace)return
+   direction=lastPlace>=0&&(lastPlace+places.length-1)%places.length===pos?-1:1
+   lastPlace=pos
+  }
+  function warmNext(){
+   if(typeof places==='undefined'||!alive||layout!=='moon'||document.hidden||!box.clientHeight)return
+   if(navigator.connection?.saveData){release(detachAhead());return}
+   const pos=places.findIndex(p=>p[0]===id)
+   if(pos<0)return
+   const current=paperURL(id,box.clientWidth)
+   for(let step=1;step<places.length;step++){
+    const next=places[(pos+direction*step+places.length)%places.length][0]
+    if(!has(next))continue
+    const src=paperURL(next,box.clientWidth)
+    // Только ближайший лист готовим к отрисовке заранее.
+    const neighbor=prepared.get(src)
+    if(step===1&&neighbor&&neighbor!==decodedNeighbor){
+     decodedNeighbor=neighbor
+     neighbor.decode().catch(()=>{})
+    }
+    if(src===current||prepared.has(src))continue
+    preload(src)
+    return
+   }
+  }
+  // Номер строки ленты совпадает с порядком scenes в сборщике. Обрезаем
+  // по пикселю с обеих сторон, чтобы соседняя строка не попала в кадр.
+  function preview(){
+   if(layout!=='moon'||ready||failed||typeof atlasPreview==='undefined')return
+   if(art.naturalWidth&&box.style.background?.includes(art.src)){box.dataset.loading='';return}
+   const W=box.clientWidth,H=box.clientHeight
+   if(!W||!H)return
+   const rows=Object.keys(scenes),r=rows.indexOf(id)
+   // У озера в верхней половине свитка панорама 4:1. При показе
+   // возвращаем строке её исходные пропорции до расчёта кадра.
+   const span=lake?256:128
+   const k=Math.max(W/(span-2),H/62)
+   const compact=document.body.dataset.sheet!=null
+   const fx=id==='siguniang'?.78:id==='gongga'?.84:focus
+   const x=Math.max(k,Math.min((span-1)*k-W,span*k*fx-W*(compact?(lake?.41:.48):W<H?.5:lake?.565:.715)))
+   const y=k+(62*k-H)*(lake?.99:chengdu?.91:salt?.82:.42)
+   box.style.background='url("'+atlasPreview.panorama+'") '+(-x)+'px '+(-y-r*64*k)+'px / '+span*k+'px '+64*k*rows.length+'px no-repeat'
+   if(!single&&!river)box.dataset.silk=''
+   box.dataset.loading=''
+   if(art.naturalWidth)previewFull()
+  }
+  // У четырёх мест полноценный первый кадр ещё зависит от игрового модуля.
+  // Если лист пришёл раньше, сразу показываем его вместо увеличенной миниатюры.
+  function previewFull(){
+   if(!alive||ready||layout!=='moon'||!art.naturalWidth||!(chengdu||huang||tears||salt))return
+   if(chengdu&&art.height>=art.width)return
+   box.style.background=(chengdu?'center 91%':tears?'67% center':'70% center')+' / cover no-repeat url("'+art.src+'")'
+  }
+  if(chengdu||huang||tears||salt)art.onload=previewFull
+  function shown(){
+   if(!alive||layout!=='moon'||!ready)return
+   if(box.dataset.loading!=null){
+    delete box.dataset.loading
+    const clear=()=>{box.style.background='';delete box.dataset.silk}
+    if(loadedOnEntry||reduce.matches||!c.animate)clear()
+    else c.animate([{opacity:.28},{opacity:1}],{duration:160,easing:'ease-out'}).onfinish=clear
+   }
+   if(sketch)return
+   pump=warmNext
+   warmNext()
+  }
+  function unavailable(){
+   if(!alive)return
+   failed=true
+   delete box.dataset.loading
+   box.dataset.failed=''
+  }
   const controls=document.createElement('div')
   controls.className='vision-tools'
   controls.innerHTML='<div role="group" aria-label="Режим просмотра"><button data-layout="scroll">Карта</button><button data-layout="moon">Панорама</button></div>'
@@ -276,6 +405,13 @@ const vision=(()=>{
    layout=mode;document.body.dataset.layout=mode
   if(onLayout)onLayout(mode)
    for(const b of controls.querySelectorAll('[data-layout]'))b.setAttribute('aria-pressed',String(b.dataset.layout===mode))
+   if(mode==='moon'){
+    trackDirection()
+    if(failed&&!art.naturalWidth)art.removeAttribute?.('src')
+    if(failed){failed=false;delete box.dataset.failed}
+    if(ready)shown()
+    else preview()
+   }else cancelWarm()
    mapTabbable(true)
    cancelEvent?.()
    if(mode==='scroll')cancelEvent=arrival(id)
@@ -287,6 +423,7 @@ const vision=(()=>{
    if(tagong)syncTagong()
    if(lake)syncLake()
    if(sheet)syncSheet()
+   if(!tagong&&!chengdu&&!salt&&!tears&&!huang&&!shu)syncArt()
   }
   controls.firstChild.onclick=e=>{
    if(!e.target.dataset.layout||layout===e.target.dataset.layout)return
@@ -331,7 +468,8 @@ const vision=(()=>{
    }
   }
   function fit(){
-   if(!alive||!ready||!box.clientWidth||!box.clientHeight)return
+   if(!alive||!box.clientWidth||!box.clientHeight)return
+   if(!ready){preview();return}
    if(port){port.frame();return}
    if(gorge&&(!box.clientHeight||layout!=='moon'))return
 
@@ -393,19 +531,15 @@ const vision=(()=>{
    }
    render(elapsed)
    c.className="scene-ready"
-   if(previous&&previous.isConnected){
-    const fading=previous
-    previous=null
-    box.append(fading)
-    if(reduce.matches)fading.remove()
-    else fading.animate([{opacity:1},{opacity:0}],{duration:540}).onfinish=()=>fading.remove()
-   }
+   shown()
   }
   function tick(now){
    if(now-last>=(wind||sheetScene?30:river?32:id==='kangding'||id==='zigong'?15:50)){elapsed+=Math.min(id==='kangding'?42:100,now-last)/1000;last=now;render(elapsed)}
    frame=requestAnimationFrame(tick)
   }
   function resume(){
+   if(!alive)return
+   if(ready&&c.className==='scene-ready')shown()
    if(port){port.switchMode(layout==='moon');return}
    cancelAnimationFrame(frame)
    wind?.enable(layout==='moon'&&alive&&!document.hidden)
@@ -415,11 +549,17 @@ const vision=(()=>{
   }
   const observer=new ResizeObserver(fit);observer.observe(box)
   reduce.addEventListener('change',resume);document.addEventListener('visibilitychange',resume)
-  dispose=()=>{sheetScene?.dispose();memory?.dispose();wind?.dispose();gorge?.dispose();port?.dispose();tint();cancelEvent?.();alive=false;cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
+  dispose=()=>{
+   alive=false;art.onload=null
+   // Отменённый свайпом лист не ставим снова в хвост той же очереди.
+   const src=art.getAttribute?.('src')
+   if(src)prepared.set(src,art.naturalWidth?art:null)
+   for(const img of [art,boats,wheel,detail])release(img)
+   sheetScene?.dispose();memory?.dispose();wind?.dispose();gorge?.dispose();port?.dispose();tint();cancelEvent?.();cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
    reduce.removeEventListener('change',resume);document.removeEventListener('visibilitychange',resume)}
   const boats=new Image(),wheel=new Image(),stand=new Image()
+  const detail=salt?new Image():null
 
-  if(id==='leshan')boats.src='Арт/слои/leshan.webp'
   // На обычной карте не загружаем ни JS реки, ни её лист.
   async function syncRiver(){
    if(!alive)return
@@ -427,18 +567,16 @@ const vision=(()=>{
    if(layout!=='moon'||loading)return
    loading=true
    try{
-    if(!previous)box.style.background='center 91% / cover no-repeat url(data:image/webp;base64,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)'
-    if(!art.src)art.src='Арт/Река.webp?v=20261222chengdu9'
+    if(!art.src)art.src=paperURL(id,box.clientWidth)
     const module=loadRiver()
     try{await art.decode()}catch{
+     if(!alive||layout!=='moon')return
      art.src=source
      await art.decode()
     }
     const mount=await module
     if(!alive||layout!=='moon')return
-    box.style.background=''
     if(mount){
-     if(previous){previous.remove();previous=null}
      port=mount(c,art,true,'Арт/фильм/планы/spirits.webp')
      c.className='scene-ready'
     }else{
@@ -449,7 +587,7 @@ const vision=(()=>{
     if(!port)fit()
     resume()
    }catch(err){
-    if(alive&&layout==='moon'){console.error('Не загружена панорама',file,err);change('scroll');focusPlace()}
+    if(alive&&layout==='moon'){unavailable();console.warn('Чэнду. Загрузка прервана',err)}
    }finally{loading=false}
   }
   // Запрашиваем фон и код параллельно при первом открытии панорамы.
@@ -487,34 +625,30 @@ function huangViewport(host){
    if(ready){resume();return}
    if(layout!=='moon'||loading)return
    loading=true
-   const poster='data:image/webp;base64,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'
    function backdrop(src){
     const frame=huangViewport(box)
     if(!frame)return
     const {x,y,k}=frame
     box.style.background='#efe4d4 url("'+src+'") '+x+'px '+y+'px / '+1774*k+'px '+887*k+'px no-repeat'
    }
-   if(!previous&&!art.naturalWidth)backdrop(poster)
    try{
-    const net=navigator.connection,small=box.clientWidth<600||navigator.deviceMemory<=4||net?.saveData||['slow-2g','2g','3g'].includes(net?.effectiveType)
-    const image=name=>'Арт/'+name+'.webp?v=20261222huang12'
+    const small=smallScreen(box.clientWidth,600)
     art.decoding='async'
-    if(!art.naturalWidth)art.src=image(small?'Хребет-1152':'Хребет')
+    if(!art.src||art.complete&&!art.naturalWidth)art.src=paperURL(id,box.clientWidth)
     const decoded=art.decode().catch(err=>{
      if(small||!alive||layout!=='moon')throw err
-     art.src=image('Хребет-1152')
+     art.src=paperURL(id,0)
      return art.decode()
     })
     const [mount]=await Promise.all([loadHuang(),decoded])
     if(!alive||layout!=='moon')return
     if(!mount)throw Error('Модуль недоступен')
-    previous?.remove();previous=null
     port=mount(c,art,reduce,huangViewport)
     c.className='scene-ready';ready=true;resume()
    }catch(err){
     if(!alive||layout!=='moon')return
-    previous?.remove();previous=null
-    backdrop(art.naturalWidth?art.src:poster)
+    unavailable()
+    if(art.naturalWidth)backdrop(art.src)
     console.warn('Хуанлун. Статический вид',err)
    }finally{loading=false}
   }
@@ -525,14 +659,12 @@ function huangViewport(host){
    if(ready){resume();return}
    if(layout!=='moon'||loading)return
    loading=true
-   if(!previous)box.style.background='69% 42% / cover no-repeat url("'+source+'")'
    try{
-    if(!art.src)art.src=source
+    if(!art.src||art.complete!==false&&!art.naturalWidth)art.src=source
     const load=loadMounds()
     await art.decode()
     if(!alive||layout!=='moon')return
     paint=paintLayers(id,art,boats,wheel,stand);ready=true;fit();resume()
-    box.style.background=''
     const mount=await load
     if(!alive||!mount)return
     cancelAnimationFrame(frame)
@@ -540,8 +672,7 @@ function huangViewport(host){
     resume()
    }catch(err){
     if(!alive||layout!=='moon')return
-    previous?.remove();previous=null
-    if(ready)resume()
+    if(ready)resume();else unavailable()
     console.warn('Саньсиндуй. Исходная панорама',err)
    }finally{loading=false}
   }
@@ -554,7 +685,7 @@ function huangViewport(host){
    try{
     const module=loadWind()
     art.decoding='async'
-    art.src=source
+    if(!art.src||art.complete!==false&&!art.naturalWidth)art.src=source
     // Быстрый рисунок живёт в модуле Тагуна. Если первым пришёл большой лист,
     // показываем его сразу. Никакой из запросов не задерживает другой.
     const full=art.decode().then(()=>art)
@@ -582,7 +713,7 @@ function huangViewport(host){
     if(!alive)return
     wind?.dispose();wind=null
     if(ready){fit();resume()}
-    else if(layout==='moon'){change('scroll');focusPlace()}
+    else if(layout==='moon')unavailable()
     console.warn('Тагун. Не удалось загрузить сцену',error)
    }finally{loading=false}
   }
@@ -592,11 +723,9 @@ function huangViewport(host){
    if(ready){gorge?.enter?.();fit();resume();return}
    if(loading)return
    loading=true
-   const poster='67% center / cover no-repeat url(data:image/webp;base64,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)'
-   if(!previous&&!art.naturalWidth)box.style.background=poster
    try{
     art.decoding='async'
-    if(!art.naturalWidth)art.src=source
+    if(!art.src||art.complete!==false&&!art.naturalWidth)art.src=source
     const [mount]=await Promise.all([loadGorge(),art.decode()])
     if(!alive||layout!=='moon')return
     if(!mount)throw Error('Модуль недоступен')
@@ -605,11 +734,9 @@ function huangViewport(host){
     fit();resume()
    }catch(err){
     if(!alive||layout!=='moon')return
-    ready=false
+    ready=false;unavailable()
     gorge?.dispose();gorge=null
-    previous?.remove();previous=null
     if(art.naturalWidth)box.style.background='67% center / cover no-repeat url("'+art.src+'")'
-    else box.style.background=poster
     console.warn('Ущелье Слёз. Статический вид',err)
    }finally{loading=false}
   }
@@ -619,23 +746,21 @@ function huangViewport(host){
    if(layout!=='moon'||loading)return
    loading=true
    try{
-    if(!previous)box.style.background='70% center / cover no-repeat url(data:image/webp;base64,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)'
-    const net=navigator.connection
-    const light=box.clientWidth<590||net?.saveData||['slow-2g','2g','3g'].includes(net?.effectiveType)||navigator.deviceMemory<=4
-    const parts=[art,wheel],names=[light?'Шахты-864':'Шахты','Ворот']
+    const light=smallScreen(box.clientWidth,590)
+    const parts=[art,wheel]
     const painted=parts.map(async(img,i)=>{
      img.decoding='async'
-     if(!img.src)img.src='Арт/'+names[i]+'.webp'+(i===0?'?v=20261226salt13':'')
+     if(!img.src||img.complete&&!img.naturalWidth)img.src=i?'Арт/Ворот.webp':paperURL(id,box.clientWidth)
      try{await img.decode()}catch(err){
       if(!alive||i!==0)throw err
       img.src='Арт/Шахты-864.webp?v=20261226salt13'
       await img.decode()
      }
     })
-    const inks={image:null},detail=new Image()
+    const inks={image:null}
     detail.decoding='async';detail.fetchPriority='low'
-    detail.src='Арт/'+(light?'Промысел-600':'Промысел')+'.webp'
-    detail.decode().then(()=>{inks.image=detail;inks.refresh?.()},()=>{})
+    if(!detail.src||detail.complete&&!detail.naturalWidth)detail.src='Арт/'+(light?'Промысел-600':'Промысел')+'.webp'
+    detail.decode().then(()=>{if(alive){inks.image=detail;inks.refresh?.()}},()=>{})
     const [mount]=await Promise.all([loadSalt(),...painted])
     if(!alive||layout!=='moon')return
     if(!mount)throw Error('Модуль недоступен')
@@ -644,26 +769,38 @@ function huangViewport(host){
      try{await far.decode();if(!inks.image)inks.image=far}catch{}
     }
     if(!alive||layout!=='moon')return
-    previous?.remove?.();previous=null
     port=mount(c,[...parts,inks],true)
     c.className='scene-ready';ready=true;resume()
    }catch(err){
     if(!alive||layout!=='moon')return
     // При неполадке сети оставляем читаемую статью и неподвижный полный рисунок.
+    unavailable()
     if(art.naturalWidth)box.style.background='70% center / cover no-repeat url("'+art.src+'")'
-    if(previous)previous.remove()
     console.warn('Цзыгун. Статический вид',err)
    }finally{loading=false}
   }
   change(layout)
-  if(tagong||chengdu||salt||tears||huang||shu)return
-  Promise.all([art.decode(),id==='leshan'?boats.decode():null,id==='zigong'?Promise.all([wheel.decode(),stand.decode()]):null]).then(()=>{
-   if(!alive)return
-   paint=paintLayers(id,art,boats,wheel,stand);ready=true
-   if(sheet&&window[sheet[0]])syncSheet()
-   if(!sheetScene){fit();resume()}
-   if(lake)syncLake()
-  }).catch(()=>{if(alive){console.error('Не загружена панорама',file);change('scroll');focusPlace()}})
+  function syncArt(){
+   if(layout!=='moon'||loading||ready)return
+   loading=true
+   if(!art.src||art.complete!==false&&!art.naturalWidth)art.src=source
+   if(id==='leshan'){
+    // Две лодки на отдельном листе не задерживают появление горы.
+    boats.fetchPriority='low'
+    boats.src='Арт/слои/leshan.webp'
+    boats.decode().then(()=>{
+     if(!alive||!ready)return
+     paint=paintLayers(id,art,boats,wheel,stand);fit()
+    },()=>{})
+   }
+   art.decode().then(()=>{
+    if(!alive)return
+    paint=paintLayers(id,art,boats,wheel,stand);ready=true
+    if(sheet&&window[sheet[0]])syncSheet()
+    if(!sheetScene){fit();resume()}
+    if(lake)syncLake()
+   }).catch(()=>{if(alive)unavailable()}).finally(()=>{loading=false})
+  }
  }
  return {inkSwitch,start,stop,has,width,layout:()=>layout,setLayout:m=>setLayout&&setLayout(m),onChange:f=>{onLayout=f}}
 })()
@@ -759,7 +896,7 @@ function details(g,id,t,still,ox,oy,k,paint){
   ripple([[146,207],[245,177],[351,151],[403,132],[366,111],[425,120],[457,136],[358,200],[413,226],[459,239],[146,239]],142,110,464,240,0,.81)
   for(const [layer,start,end,y,dy,period,phase] of [[paint.ferry,218,345,226,54,48,.42],[paint.skiff,302,425,181,44,41,.25]]){
    const u=(t/period+phase)%1
-   layer(g,start+(end-start)*u,y-dy*u+.27*Math.sin(t*1.7),1.48-.58*u,Math.min(1,u*9,(1-u)*9))
+   layer?.(g,start+(end-start)*u,y-dy*u+.27*Math.sin(t*1.7),1.48-.58*u,Math.min(1,u*9,(1-u)*9))
   }
  }else if(id==='chengdu'){
   ripple([[279,210],[309,195],[319,183],[373,183],[349,205],[320,218],[310,236],[267,236]],262,180,380,238,0,.48)
@@ -859,7 +996,7 @@ function paintLayers(id,art,boats,wheel,stand){
    g.restore()
   }
  }
- if(id==='leshan'){
+ if(id==='leshan'&&boats.naturalWidth){
   layers.ferry=cut(406,185,20,11,'M406.8 192.4L410.5 192L410.5 189L419 187L420.5 188L421 185L421.8 189L425 187.8L423 191Q413 196 408 194Z',boats)
   layers.skiff=cut(435,137,11,7,'M435.5 141.5L437.5 140.6L438.5 139L440 139L442 137.5L443 139L445 138L444 140L439 142.5L436 142.4Z',boats)
  }
