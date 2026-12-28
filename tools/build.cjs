@@ -21,30 +21,12 @@ async function preview(file,width){
  const data=await sharp(file).resize(width).webp({quality:72}).toBuffer()
  return 'data:image/webp;base64,'+data.toString('base64')
 }
-// Одна полоса в первом пакете вместо отдельных заставок. Режем те же
-// половины свитков, что и в visions.js. Промежуточных файлов на диске нет.
-async function panoramaStrip(){
- const catalog=read('Арт/visions.js').match(/const scenes=(\{[^}]+\})/)[1]
- const scenes=require('node:vm').runInNewContext('('+catalog+')')
- const width=128,height=64,rows=[]
- const special={chengdu:'Река',zigong:'Шахты',huanglong:'Хребет'}
- for(const [id,[file,half,,single]] of Object.entries(scenes)){
-  const art=sharp('Арт/'+(special[id]||'слои/'+file)+'.webp')
-  const meta=await art.metadata(),h=Math.floor(meta.height/(single||special[id]?1:2))
-  const row=await art.extract({left:0,top:half*h+3,width:meta.width,height:h-6})
-   .resize(width,height,{fit:'fill'}).removeAlpha().raw().toBuffer()
-  rows.push(row)
- }
- const data=await sharp(Buffer.concat(rows),{raw:{width,height:height*rows.length,channels:3}})
-  .webp({quality:33,effort:6}).toBuffer()
- return 'data:image/webp;base64,'+data.toString('base64')
-}
 async function build(){
  const full=Buffer.from(read('terrain-data.js').split('"')[1],'base64')
  if(full.length!==1152**2)throw Error('Изменился формат рельефа')
  const sample=Buffer.alloc(192**2)
  for(let y=0;y<192;y++)for(let x=0;x<192;x++)sample[y*192+x]=full[y*6*1152+x*6]
- const small={panorama:await panoramaStrip(),map:await preview('Арт/карта-2026-12-09.webp',576),
+ const small={map:await preview('Арт/карта-2026-12-09.webp',576),
   dream:await preview('Арт/dreamInk.webp',380),heights:sample.toString('base64')}
  const treetext=read('Арт/trees-inline.js').match(/data:image\/png;base64,([^"]+)/)[1]
  write('Арт/pines.webp',await sharp(Buffer.from(treetext,'base64')).webp({quality:92,alphaQuality:96}).toBuffer())
