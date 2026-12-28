@@ -207,34 +207,70 @@ function cityDetails(g){
 
 // Сквозной поток между уступами. Ветер в ячейках в секунду, тушь на более
 // частой сетке. Картину не читаем обратно с холста, в том числе при file://.
-function eddies(){
+// Маски склона одинаковы для всех визитов. Считаем их один раз короткими
+// порциями между кадрами, пока читатель листает соседние панорамы.
+// Ветер и след пальца каждый раз начинаются с чистого поля.
  const ox=296,oy=-44,step=8,w=129,h=91,n=w*h
  const scale=3,W=(w-1)*scale,H=(h-1)*scale,N=W*H
- const field=()=>new Float32Array(n)
- const u=field(),v=field(),a=field(),b=field()
- const curl=field(),div=field(),p=field(),q=field()
- let ink=new Float32Array(N),nextInk=new Float32Array(N)
- let air=new Float32Array(N),nextAir=new Float32Array(N)
- const grain=new Float32Array(N),shore=new Float32Array(N)
- const haze=surface(W,H),mist=haze.createImageData(W,H)
- const reveal=surface(W,H),alpha=reveal.createImageData(W,H)
- const windX=new Float32Array(H),windY=new Float32Array(W)
  function sample(f,stride,x,y){
   const i=x|0,j=y|0,k=j*stride+i,s=x-i,t=y-j
   return (f[k]*(1-s)+f[k+1]*s)*(1-t)+(f[k+stride]*(1-s)+f[k+stride+1]*s)*t
  }
+const [grain,shore,bridge,market,garden,street,edges,rose,jade,terrace]=Array.from({length:10},()=>new Float32Array(N))
+function* slopeRows(){
  // Мелкая фактура вплетается в завихрения, крупные складки повторяют долину.
  let seed=407
  const knots=Float32Array.from({length:128*128},()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648-1))
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  if(!x&&y%12===0)yield
   const i=x+y*W
   const X=x+11*Math.sin(.07*y),Y=y+8*Math.sin(.046*x+1.6)+4*Math.cos(.11*x+.036*y)
   const hill=(sx,sy,s)=>sample(knots,128,X/sx+6+s,Y/sy+9+s)
-  grain[i]=air[i]=.69*hill(47,20,0)+.41*hill(21,9,17)+.25*hill(10,5,34)+.14*hill(4,3,7)
+  grain[i]=.69*hill(47,20,0)+.41*hill(21,9,17)+.25*hill(10,5,34)+.14*hill(4,3,7)
   const edge=ease(Math.min(x,W-1-x,y*2,(H-y-1)*2)/37)
   const water=ease((y-158)/78)
   shore[i]=edge*(1-.82*water*water)
  }
+ // Четыре окна в один город. Линии проходят по уступам самой картины.
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  if(!i&&j%8===0)yield
+  const k=j*W+i,x=ox+i*step/scale,y=oy+j*step/scale
+  const bank=(cx,cy,dx,dy,slope=0)=>{
+   const u=(x-cx)/dx,v=(y-cy-(x-cx)*slope)/dy
+   return clamp(1-u*u-v*v)
+  }
+  // Карп и крытый мост, рынок у лисы, верхние сады, лавки под черепахой.
+  bridge[k]=Math.max(bank(849,275,166,75,-.06),bank(799,326,136,42,-.07))
+  market[k]=Math.max(bank(1005,388,128,73,-.17),bank(899,403,94,49,-.17))
+  garden[k]=Math.max(bank(907,117,129,90,.16),bank(843,153,96,59,-.34))
+  street[k]=Math.max(bank(660,235,126,91,-.32),bank(607,190,92,54,.03))
+  // При повороте телефона верхний ярус оказывается под меню. Выбираем нижний сад.
+  terrace[k]=Math.max(bank(1057,236,107,81,-.44),bank(1002,282,88,49,-.32))
+  // Мягкий край внутри обреза. Дома проступают сквозь лес, купальни остаются на месте.
+  edges[k]=ease(Math.min((x-464)/47,(1214-x)/54,(y-25)/49,(483-y)/57))
+  rose[k]=bank(946,396,270,146,-.28)+.72*bank(706,235,132,110,-.49)
+  jade[k]=bank(620,337,260,261,-.43)+bank(1110,237,189,153,-.26)
+ }
+}
+const rows=slopeRows()
+function prepareSlope(idle){
+ const until=performance.now()+4
+ do{if(rows.next().done)return}
+ while(idle.timeRemaining()>1&&performance.now()<until)
+ requestIdleCallback(prepareSlope)
+}
+if(typeof requestIdleCallback==='function')requestIdleCallback(prepareSlope)
+
+function eddies(){
+ while(!rows.next().done){}
+ const field=()=>new Float32Array(n)
+ const u=field(),v=field(),a=field(),b=field()
+ const curl=field(),div=field(),p=field(),q=field()
+ let ink=new Float32Array(N),nextInk=new Float32Array(N)
+ let air=grain.slice(),nextAir=new Float32Array(N)
+ const haze=surface(W,H),mist=haze.createImageData(W,H)
+ const reveal=surface(W,H),alpha=reveal.createImageData(W,H)
+ const windX=new Float32Array(H),windY=new Float32Array(W)
  // Импульс раскручивает края следа в разные стороны. По центру тянется
  // более прозрачная жилка. Величина зависит от пути, не от частоты событий.
  function jet(x,y,dx,dy,r,strength,twist,dye){
@@ -303,27 +339,6 @@ function eddies(){
   const dye=ink;ink=nextInk;nextInk=dye
  }
 
- // Четыре окна в один город. Линии проходят по уступам самой картины.
- // Строим их только при входе: пятна тумана затем проявляют разные части кварталов.
- const [bridge,market,garden,street,edges,rose,jade,terrace]=Array.from({length:8},()=>new Float32Array(N))
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){
-  const k=j*W+i,x=ox+i*step/scale,y=oy+j*step/scale
-  const bank=(cx,cy,dx,dy,slope=0)=>{
-   const u=(x-cx)/dx,v=(y-cy-(x-cx)*slope)/dy
-   return clamp(1-u*u-v*v)
-  }
-  // Карп и крытый мост, рынок у лисы, верхние сады, лавки под черепахой.
-  bridge[k]=Math.max(bank(849,275,166,75,-.06),bank(799,326,136,42,-.07))
-  market[k]=Math.max(bank(1005,388,128,73,-.17),bank(899,403,94,49,-.17))
-  garden[k]=Math.max(bank(907,117,129,90,.16),bank(843,153,96,59,-.34))
-  street[k]=Math.max(bank(660,235,126,91,-.32),bank(607,190,92,54,.03))
-  // При повороте телефона верхний ярус оказывается под меню. Выбираем нижний сад.
-  terrace[k]=Math.max(bank(1057,236,107,81,-.44),bank(1002,282,88,49,-.32))
-  // Мягкий край внутри обреза. Дома проступают сквозь лес, купальни остаются на месте.
-  edges[k]=ease(Math.min((x-464)/47,(1214-x)/54,(y-25)/49,(483-y)/57))
-  rose[k]=bank(946,396,270,146,-.28)+.72*bank(706,235,132,110,-.49)
-  jade[k]=bank(620,337,260,261,-.43)+bank(1110,237,189,153,-.26)
- }
  // Рисунок неподвижен. Воздух плотнее на границе проступающего квартала,
  // а в середине разрыв достаточно долгий, чтобы прочитать мелкие фигуры.
  function paint(g,density,light,cx,cy,still,phase,weights,t,drag,low){

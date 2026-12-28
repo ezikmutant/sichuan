@@ -257,6 +257,7 @@ function placeSteps(prefix,prev,next){
 }
 function openPlace(i,viaArrow=false,mapPixels){
  const fromList=document.body.classList.contains('list')
+ const panoramaStep=viaArrow&&current>=0&&document.body.dataset.layout==='moon'&&document.body.classList.contains('detail')
  if(!document.body.classList.contains('detail'))backTo=fromList?'list':'map'
  if(!saved)saved=[scale,x,y,tilt,azimuth]
  current=(i+places.length)%places.length;setView('detail')
@@ -267,7 +268,10 @@ function openPlace(i,viaArrow=false,mapPixels){
  for(const slot of panel.querySelectorAll('article [data-unity]'))slot.outerHTML=unityPictures(slot.dataset.unity)
  placeSteps('place/',prev,next)
  setSide(vision.has(id)?vision.width():widthFor(bio?bio[1]:description));applyMood(id)
- typo(panel);panel.scrollTop=0;focusPlace(false,viaArrow,mapPixels);focusHeading();announce('Открыто: '+name)
+ typo(panel);panel.scrollTop=0
+ // При листании ставим врезку на новую точку вместе с картиной. При входе и на большой карте оставляем перелёт.
+ focusPlace(panoramaStep&&document.body.dataset.layout==='moon',viaArrow,mapPixels)
+ focusHeading();announce('Открыто: '+name)
 }
 function leavePlace(){refocusEl=document.activeElement&&document.activeElement.closest('.spot,.object');go(backTo==='list'?$('catalog').hash.slice(1):'')}
 function indexHeader(title,target=''){

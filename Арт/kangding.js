@@ -823,10 +823,6 @@ window.mountKangding=function(box,art,reduce,repaint,canvas){
  .kang-scene button[data-action]{position:absolute;margin:0;padding:0;border:0;background:transparent;box-shadow:none;
     pointer-events:auto;cursor:pointer;touch-action:none;outline-color:#933329;border-radius:6px;-webkit-tap-highlight-color:transparent}
  .kang-scene button[hidden]{display:none}
- html body[data-layout=moon][data-place=kangding]:not([data-sheet]){--mh:min(24vh,262px)}
- html body[data-layout=moon][data-place=kangding]:not([data-sheet]) #view,
- html body[data-layout=moon][data-place=kangding]:not([data-sheet])::after{inset:auto auto max(85px,15vh) 4vw}
- html body[data-layout=moon][data-place=kangding]:not([data-sheet]) #panel{margin-bottom:calc(var(--mh) + max(20px,7vh))}
  @media(orientation:landscape) and (max-height:540px){
   html body[data-layout=moon][data-place=kangding][data-sheet] .vision-tools.atlasModes{left:64px;transform:none}
   html body[data-layout=moon][data-place=kangding][data-sheet] .vision-tools.atlasModes div{width:min(270px,40vw)}

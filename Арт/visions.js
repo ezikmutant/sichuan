@@ -19,7 +19,7 @@ const vision=(()=>{
  }
  const has=id=>Object.hasOwn(scenes,id)
  const width=()=>Math.min(510,Math.max(360,innerWidth*.32))
- let dispose,layout="scroll",onLayout=null,setLayout=null
+ let dispose,leaveFrame,layout="scroll",onLayout=null,setLayout=null
  // Два края одной заливки. Влага опережает пигмент, волокна бумаги неподвижны.
  function inkSwitch(group,triple=false){
   const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d')
@@ -173,7 +173,7 @@ const vision=(()=>{
  function loadWind(){
   if(!breeze)breeze=new Promise(resolve=>{
    const s=document.createElement('script')
-   s.src='Арт/tagong-wind.js?v=wind16'
+   s.src='Арт/tagong-wind.js?v=wind17'
    s.onload=s.onerror=()=>{
     s.remove()
     if(!window.mountWind)breeze=null
@@ -200,7 +200,34 @@ const vision=(()=>{
  }
  // Очередь общая для непрерывного листания. У двух пар мест общий
  // лист, поэтому ключом служит адрес WebP, а не идентификатор места.
- const prepared=new Map()
+ function sheetFor(id){
+  return id==='qingcheng'?['mountQingcheng','Арт/qingcheng.js?v=cranes2']:
+   id==='siguniang'?['mountSisters','Арт/sisters.js?v=weather3']:
+   id==='hailuo'?['mountHailuo','Арт/hailuo.js?v=city3']:
+   id==='gongga'?['mountGongga','Арт/gongga.js?v=rope8']:
+   id==='kangding'?['mountKangding','Арт/kangding.js?v=pass11']:null
+ }
+ function sceneCode(id){
+  const scene=sheetFor(id)
+  if(scene)return window[scene[0]]||loadSheet(...scene)
+  if(id==='jiuzhaigou')return window.mountLakeMemory||loadSheet('mountLakeMemory','Арт/lake-memory.js?v=lake10')
+  if(id==='leshan')return window.mountLeshan||loadSheet('mountLeshan','Арт/leshan-river.js?v=20261228leshanBoats')
+  return ({chengdu:loadRiver,huanglong:loadHuang,tears:loadGorge,zigong:loadSalt,
+   tagong:loadWind,sanxingdui:loadMounds})[id]?.()
+ }
+ const prepared=new Map(),extras=new Map()
+ function primeScene(id,width){
+  // Код ждёт своей очереди без запуска сценария, таймеров и обработчиков.
+  sceneCode(id)
+  const files=id==='zigong'?['Арт/Ворот.webp','Арт/'+(smallScreen(width,590)?'Промысел-600':'Промысел')+'.webp']:
+   id==='leshan'?['Арт/слои/leshan.webp']:[]
+  for(const src of files){
+   if(extras.has(src))continue
+   const img=new Image()
+   img.fetchPriority='low';img.decoding='async';extras.set(src,img)
+   img.src=src;img.decode().catch(()=>{if(extras.get(src)===img)extras.delete(src)})
+  }
+ }
  let ahead=null,pump=null,lastPlace=-1
  const sheetURL=id=>'Арт/слои/'+scenes[id][0]+'.webp?v=20261216k'
  function smallScreen(w,limit){
@@ -225,7 +252,7 @@ const vision=(()=>{
  function cancelWarm(){
   pump=null
   release(detachAhead())
-  prepared.clear()
+  prepared.clear();extras.clear()
  }
  function preload(url){
   if(ahead?.url===url)return
@@ -245,7 +272,7 @@ const vision=(()=>{
  }
  function stop(continueReading=false){
   pump=null
-  dispose?.();dispose=null;setLayout=null
+  dispose?.();dispose=null;leaveFrame=null;setLayout=null
   if(!continueReading)cancelWarm()
  }
 
@@ -256,7 +283,11 @@ const vision=(()=>{
   // не запрошенный лист немедленно освобождает очередь для него.
   let art=url&&(ahead?.url===url?detachAhead():prepared.get(url))
   if(art?.complete&&!art.naturalWidth)art=null
-  const loadedOnEntry=!!art?.naturalWidth
+  const full=()=>!!art?.naturalWidth&&art.complete
+  // Переход возможен только между двумя готовыми картинами. Прежняя
+  // сцена отдаёт неподвижные холсты и сразу отключает все события и часы.
+  const fullOnEntry=full()
+  let previous=url&&fullOnEntry&&!reduce.matches?leaveFrame?.():null
   if(!art)release(detachAhead())
   stop(!!url)
   if(!has(id))return
@@ -270,44 +301,18 @@ const vision=(()=>{
   const huang=id==='huanglong'
   const tears=id==='tears'
   const tagong=id==='tagong'
-  const sheet=id==='siguniang'?['mountSisters','Арт/sisters.js?v=weather3']:
-   id==='hailuo'?['mountHailuo','Арт/hailuo.js?v=city2']:
-   id==='gongga'?['mountGongga','Арт/gongga.js?v=rope8']:
-   id==='kangding'?['mountKangding','Арт/kangding.js?v=pass10']:null
-  let gorge=null,wind=null,sketch=null
-  let memory=null,waiting=false
-  function syncLake(){
-   if(!lake||!alive)return
-   if(layout!=='moon'){
-    memory?.dispose();memory=null;resume();return
+  const sheet=sheetFor(id)
+  let gorge=null,wind=null
+  let memory=null,sheetScene=null,port=null,loading=false
+  function mountScene(){
+   if(!alive||!ready||layout!=='moon')return
+   if(sheet&&!sheetScene&&window[sheet[0]]){
+    sheetScene=window[sheet[0]](box,art,reduce,()=>{if(alive&&sheetScene&&layout==='moon')render(elapsed)},c)
    }
-   if(memory||waiting)return
-   if(window.mountLakeMemory){
-    if(!ready)return
+   if(lake&&!memory&&window.mountLakeMemory){
     memory=window.mountLakeMemory(box,art,reduce,()=>{if(alive&&ready)render(elapsed)},c)
-    fit();resume();return
    }
-   waiting=true
-   loadSheet('mountLakeMemory','Арт/lake-memory.js?v=lake10').then(mount=>{waiting=false;if(mount)syncLake()})
   }
-  let sheetScene=null
-  function syncSheet(){
-   if(!alive)return
-   if(layout!=='moon'){
-    sheetScene?.dispose();sheetScene=null;resume();return
-   }
-   if(sheetScene||waiting)return
-   // Без модуля остаётся обычная панорама со снегом или быстрым течением.
-   if(!window[sheet[0]]){
-    waiting=true
-    loadSheet(...sheet).then(mount=>{waiting=false;if(mount)syncSheet()})
-    return
-   }
-   if(!ready)return
-   sheetScene=window[sheet[0]](box,art,reduce,()=>{if(alive&&sheetScene&&layout==='moon')render(elapsed)},c)
-   fit();resume()
-  }
-  let port=null,loading=false
   const lake=id==='jiuzhaigou',box=document.createElement('div')
   box.className='painted-scroll';box.setAttribute('aria-hidden','true')
   box.dataset.scene=id
@@ -317,9 +322,46 @@ const vision=(()=>{
   const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:river})
   const still=document.createElement('canvas'),ctx=still.getContext('2d')
   box.append(c)
+  let firstPaint=true,waited=false
+  // Пока ждём сеть, на странице нет прошлого рисунка. Если код не успел
+  // к первому кадру, не возвращаем старый пейзаж при позднем ответе.
+  if(box.animate)requestAnimationFrame(()=>{waited=firstPaint;previous=null})
+  leaveFrame=()=>{
+   if(!ready||!box.animate||document.hidden||layout!=='moon')return null
+   const layers=Array.from(box.children).filter(el=>el.tagName==='CANVAS')
+   return {layers,filter:c.style.filter,base:c,tail:box.querySelector('.panorama-fade')}
+  }
+  function dissolve(){
+   if(!firstPaint)return
+   firstPaint=false
+   if(!previous){
+    if(box.dataset.loading!=null&&!reduce.matches&&box.animate&&(!fullOnEntry||waited))
+     box.animate([{opacity:.55},{opacity:1}],{duration:230,easing:'ease-out'})
+    return
+   }
+   const {layers,base,filter,tail}=previous
+   previous=null
+   const veil=document.createElement('div')
+   veil.className='panorama-fade'
+   veil.inert=true;veil.setAttribute('aria-hidden','true')
+   for(const layer of layers){
+    layer.classList.remove('scene-ready')
+    layer.style.pointerEvents='none'
+    layer.removeAttribute('tabindex')
+    veil.append(layer)
+   }
+   if(filter!=='url(#lakeGold)')base.style.filter=filter
+   box.append(veil)
+   // Повторное нажатие не ставим в очередь. Доводим прежнее растворение
+   // до конца поверх нового. Одновременно остаётся максимум два перехода.
+   if(tail)box.append(tail)
+   const fade=veil.animate([{opacity:.97},{opacity:0}],{duration:tail?330:540,easing:'ease-out',fill:'forwards'})
+   fade.onfinish=fade.oncancel=()=>veil.remove()
+  }
   // Баланс бумаги. Выделяем охристую составляющую, сохраняя холодную тушь.
   if(!single&&!river)c.style.filter='url(#silkBalance)'
-  let cancelEvent,failed=false,direction=1,decodedNeighbor
+  let cancelEvent,failed=false,direction=1
+  const neighbors=new Set()
   function trackDirection(){
    if(typeof places==='undefined')return
    const pos=places.findIndex(p=>p[0]===id)
@@ -332,60 +374,32 @@ const vision=(()=>{
    if(navigator.connection?.saveData){release(detachAhead());return}
    const pos=places.findIndex(p=>p[0]===id)
    if(pos<0)return
-   const current=paperURL(id,box.clientWidth)
+   const width=box.clientWidth,current=paperURL(id,width)
    for(let step=1;step<places.length;step++){
     const next=places[(pos+direction*step+places.length)%places.length][0]
     if(!has(next))continue
-    const src=paperURL(next,box.clientWidth)
-    // Только ближайший лист готовим к отрисовке заранее.
-    const neighbor=prepared.get(src)
-    if(step===1&&neighbor&&neighbor!==decodedNeighbor){
-     decodedNeighbor=neighbor
-     neighbor.decode().catch(()=>{})
+    const src=paperURL(next,width)
+    if(step<=2){
+     const neighbor=prepared.get(src)
+     if(neighbor&&!neighbors.has(neighbor)){
+      neighbors.add(neighbor)
+      neighbor.decode().catch(()=>{})
+     }
     }
+    // Общий фон двух мест не означает общий модуль кадрирования.
+    if(!neighbors.has(next)){neighbors.add(next);primeScene(next,width)}
     if(src===current||prepared.has(src))continue
     preload(src)
     return
    }
   }
-  // Номер строки ленты совпадает с порядком scenes в сборщике. Обрезаем
-  // по пикселю с обеих сторон, чтобы соседняя строка не попала в кадр.
-  function preview(){
-   if(layout!=='moon'||ready||failed||typeof atlasPreview==='undefined')return
-   if(art.naturalWidth&&box.style.background?.includes(art.src)){box.dataset.loading='';return}
-   const W=box.clientWidth,H=box.clientHeight
-   if(!W||!H)return
-   const rows=Object.keys(scenes),r=rows.indexOf(id)
-   // У озера в верхней половине свитка панорама 4:1. При показе
-   // возвращаем строке её исходные пропорции до расчёта кадра.
-   const span=lake?256:128
-   const k=Math.max(W/(span-2),H/62)
-   const compact=document.body.dataset.sheet!=null
-   const fx=id==='siguniang'?.78:id==='gongga'?.84:focus
-   const x=Math.max(k,Math.min((span-1)*k-W,span*k*fx-W*(compact?(lake?.41:.48):W<H?.5:lake?.565:.715)))
-   const y=k+(62*k-H)*(lake?.99:chengdu?.91:salt?.82:.42)
-   box.style.background='url("'+atlasPreview.panorama+'") '+(-x)+'px '+(-y-r*64*k)+'px / '+span*k+'px '+64*k*rows.length+'px no-repeat'
-   if(!single&&!river)box.dataset.silk=''
-   box.dataset.loading=''
-   if(art.naturalWidth)previewFull()
-  }
-  // У четырёх мест полноценный первый кадр ещё зависит от игрового модуля.
-  // Если лист пришёл раньше, сразу показываем его вместо увеличенной миниатюры.
-  function previewFull(){
-   if(!alive||ready||layout!=='moon'||!art.naturalWidth||!(chengdu||huang||tears||salt))return
-   if(chengdu&&art.height>=art.width)return
-   box.style.background=(chengdu?'center 91%':tears?'67% center':'70% center')+' / cover no-repeat url("'+art.src+'")'
-  }
-  if(chengdu||huang||tears||salt)art.onload=previewFull
+  // Единственная картинка на экране — холст с окончательной геометрией.
+  // Во время ожидания остаётся бумага с подписью новой локации.
   function shown(){
    if(!alive||layout!=='moon'||!ready)return
-   if(box.dataset.loading!=null){
-    delete box.dataset.loading
-    const clear=()=>{box.style.background='';delete box.dataset.silk}
-    if(loadedOnEntry||reduce.matches||!c.animate)clear()
-    else c.animate([{opacity:.28},{opacity:1}],{duration:160,easing:'ease-out'}).onfinish=clear
-   }
-   if(sketch)return
+   dissolve()
+   if(box.dataset.loading!=null)delete box.dataset.loading
+   if(pump===warmNext)return
    pump=warmNext
    warmNext()
   }
@@ -410,8 +424,13 @@ const vision=(()=>{
     if(failed&&!art.naturalWidth)art.removeAttribute?.('src')
     if(failed){failed=false;delete box.dataset.failed}
     if(ready)shown()
-    else preview()
-   }else cancelWarm()
+    else box.dataset.loading=''
+   }else{
+    cancelWarm()
+    box.querySelectorAll('.panorama-fade').forEach(el=>el.remove())
+    sheetScene?.dispose();sheetScene=null
+    memory?.dispose();memory=null
+   }
    mapTabbable(true)
    cancelEvent?.()
    if(mode==='scroll')cancelEvent=arrival(id)
@@ -421,9 +440,10 @@ const vision=(()=>{
    if(huang)syncHuang()
    if(shu)syncMounds()
    if(tagong)syncTagong()
-   if(lake)syncLake()
-   if(sheet)syncSheet()
-   if(!tagong&&!chengdu&&!salt&&!tears&&!huang&&!shu)syncArt()
+   if(!tagong&&!chengdu&&!salt&&!tears&&!huang&&!shu){
+    if(ready){mountScene();resume()}
+    else syncArt()
+   }
   }
   controls.firstChild.onclick=e=>{
    if(!e.target.dataset.layout||layout===e.target.dataset.layout)return
@@ -442,7 +462,7 @@ const vision=(()=>{
    g.save();g.translate(ox,oy);g.scale(unit,unit)
    if(!sheetScene||id!=='kangding'&&id!=='gongga')details(g,id,t,still,ox,oy,unit,paint)
    g.restore()
-   if(sheetScene&&id==='gongga'){sheetScene.draw(g,t);return}
+   if(sheetScene&&(id==='gongga'||id==='qingcheng')){sheetScene.draw(g,t);return}
    if(lake){
     memory?.draw(g)
    }else{
@@ -467,18 +487,20 @@ const vision=(()=>{
     }
    }
   }
+  let fittedWidth=0,fittedHeight=0
   function fit(){
    if(!alive||!box.clientWidth||!box.clientHeight)return
-   if(!ready){preview();return}
+   if(!ready)return
    if(port){port.frame();return}
    if(gorge&&(!box.clientHeight||layout!=='moon'))return
 
+   fittedWidth=box.clientWidth;fittedHeight=box.clientHeight
    const ratio=Math.min(devicePixelRatio,1.5,1920/box.clientWidth,gorge?Math.sqrt(1500000/(box.clientWidth*box.clientHeight)):2)
    w=still.width=c.width=Math.round(box.clientWidth*ratio)
    h=still.height=c.height=Math.round(box.clientHeight*ratio)
-   const W=sketch?1254:art.width,H=sketch?621:art.height/(single||chengdu&&art.height<art.width?1:2)-6
+   const W=art.width,H=art.height/(single||chengdu&&art.height<art.width?1:2)-6
    // Врезка неподвижна. Кадрируем правый берег с учётом её реальной ширины.
-   const subject={chengdu:.753,hailuo:.76,tagong:.75,leshan:.746}[id]
+   const subject={chengdu:.753,hailuo:.76,tagong:.75}[id]
    const compact=box.clientWidth<innerWidth-1||box.clientHeight<innerHeight-1
    const frameRight=!compact&&subject&&innerWidth>900&&w>h&&layout==='moon'
    const safe=frameRight?Math.max(.62,view.getBoundingClientRect().left/innerWidth-.024):1
@@ -490,11 +512,15 @@ const vision=(()=>{
    const sy=crop?crop.sy-3:gorge?gorge.top(H,sh,box.clientHeight):(H-sh)*(frameRight?.96:id==='zigong'?.82:lake?.99:.42)
    unit=W*w/sw/(lake?960:480);ox=-sx*w/sw;oy=-(sy+3)*h/sh
    const tagongScale=(h-16*ratio)/490
-   if(sheetScene?.background){
+   if(id==='leshan'){
+    const v=riverFrame()
+    unit=v.k*ratio;ox=v.ox*ratio;oy=v.oy*ratio
+    ctx.save();ctx.scale(ratio,ratio);v.draw(ctx);ctx.restore()
+   }else if(sheetScene?.background){
     sheetScene.background(ctx,ox,oy,unit)
    }else if(tagong&&document.body.hasAttribute('data-sheet')&&tagongScale>0&&w>W*tagongScale){
     // Низкий экран. Оставляем тропу над шторкой, продолжаем слева чистую бумагу.
-    const leaf=sketch||art,k=tagongScale,r=leaf.width/W
+    const leaf=art,k=tagongScale,r=leaf.width/W
     ox=w-W*k;oy=-70*k;unit=W*k/480
     ctx.drawImage(leaf,0,70*r,W*r,h*r/k,ox,0,W*k,h)
     const span=163*k
@@ -503,9 +529,19 @@ const vision=(()=>{
      ctx.drawImage(leaf,0,70*r,163*r,h*r/k,d<0?-.75:-span-.75,0,span+1.5,h)
      ctx.restore()
     }
-   }else if(!compact&&id==='qingcheng'&&innerWidth>900&&w>h&&layout==='moon'){
+   }else if(id==='qingcheng'&&compact&&w/h<1254/621&&sheetScene){
+    // Над врезкой остаются обе птицы целиком. Недостающую высоту
+    // заполняет только ближний склон ниже лап, с плавным изменением масштаба.
+    const S=w/sw,K=(490-sy-3)*S,B=H-487
+    ctx.drawImage(art,sx,art.height/2+3+sy,sw,487-sy,0,0,w,K)
+    for(let i=0;i<16;i++){
+     const a=i/16,b=(i+1)/16
+     const f=u=>K+B*S*u+(h-K-B*S)*u*u
+     ctx.drawImage(art,sx,art.height/2+490+a*B,sw,(b-a)*B+.8,0,f(a),w,f(b)-f(a)+.9*S)
+    }
+   }else if(id==='qingcheng'&&layout==='moon'&&(!compact&&innerWidth>900&&w>h||compact&&w/h>=1254/621&&sheetScene)){
     // Дополнительный план дымки справа. Журавли целиком левее края врезки.
-    const right=view.getBoundingClientRect().left/innerWidth-.03
+    const right=compact?(view.getBoundingClientRect().left-box.getBoundingClientRect().left-46)/box.clientWidth:view.getBoundingClientRect().left/innerWidth-.03
     ox=right*w-438*unit
     const edge=ox+480*unit
     const back=art.width/480
@@ -517,9 +553,6 @@ const vision=(()=>{
     blend.addColorStop(0,'black');blend.addColorStop(1,'transparent')
     f.globalCompositeOperation='destination-in';f.fillStyle=blend;f.fillRect(0,0,w,h)
     ctx.drawImage(front,0,0)
-   }else if(sketch){
-    const k=sketch.width/W
-    ctx.drawImage(sketch,sx*k,(3+sy)*k,sw*k,sh*k,0,0,w,h)
    }else ctx.drawImage(art,sx,half*art.height/2+3+sy,sw,sh,0,0,w,h)
    memory?.fit(ox,oy,unit,ratio)
    sheetScene?.fit(ox,oy,unit,ratio,ctx)
@@ -527,7 +560,7 @@ const vision=(()=>{
    else{ctx.save();ctx.translate(ox,oy);ctx.scale(unit,unit);paint.clear(ctx);ctx.restore()}
    if(wind){
     g.drawImage(still,0,0)
-    wind.fit(ox,oy,unit*480/W,w,h,sketch?null:art,g,still)
+    wind.fit(ox,oy,unit*480/W,w,h,art,g,still)
    }
    render(elapsed)
    c.className="scene-ready"
@@ -547,7 +580,14 @@ const vision=(()=>{
    if(reduce.matches){if(gorge||wind||memory||sheetScene)render(elapsed);return}
    last=performance.now();frame=requestAnimationFrame(tick)
   }
-  const observer=new ResizeObserver(fit);observer.observe(box)
+  // Первый ResizeObserver приходит и без изменения размеров. Повторный
+  // сброс холста на этом кадре стирал уже готовую картину и все слои.
+  const observer=new ResizeObserver(()=>{
+   if(!alive||!ready||layout!=='moon')return
+   if(!port&&fittedWidth===box.clientWidth&&fittedHeight===box.clientHeight)return
+   fit()
+  })
+  observer.observe(box)
   reduce.addEventListener('change',resume);document.addEventListener('visibilitychange',resume)
   dispose=()=>{
    alive=false;art.onload=null
@@ -557,8 +597,9 @@ const vision=(()=>{
    for(const img of [art,boats,wheel,detail])release(img)
    sheetScene?.dispose();memory?.dispose();wind?.dispose();gorge?.dispose();port?.dispose();tint();cancelEvent?.();cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
    reduce.removeEventListener('change',resume);document.removeEventListener('visibilitychange',resume)}
-  const boats=new Image(),wheel=new Image(),stand=new Image()
-  const detail=salt?new Image():null
+  const boats=id==='leshan'&&extras.get('Арт/слои/leshan.webp')||new Image()
+  const wheel=salt&&extras.get('Арт/Ворот.webp')||new Image(),stand=new Image()
+  const detail=salt?extras.get('Арт/'+(smallScreen(box.clientWidth,590)?'Промысел-600':'Промысел')+'.webp')||new Image():null
 
   // На обычной карте не загружаем ни JS реки, ни её лист.
   async function syncRiver(){
@@ -569,7 +610,7 @@ const vision=(()=>{
    try{
     if(!art.src)art.src=paperURL(id,box.clientWidth)
     const module=loadRiver()
-    try{await art.decode()}catch{
+    try{if(!full())await art.decode()}catch{
      if(!alive||layout!=='moon')return
      art.src=source
      await art.decode()
@@ -591,7 +632,6 @@ const vision=(()=>{
    }finally{loading=false}
   }
   // Запрашиваем фон и код параллельно при первом открытии панорамы.
-  // Встроенный эскиз остаётся виден до появления холста.
  // [huanglong-stage]
 // Геометрия одна для лёгкой подложки, живописи и касаний. Ход не меняет кадр.
 function huangViewport(host){
@@ -635,7 +675,7 @@ function huangViewport(host){
     const small=smallScreen(box.clientWidth,600)
     art.decoding='async'
     if(!art.src||art.complete&&!art.naturalWidth)art.src=paperURL(id,box.clientWidth)
-    const decoded=art.decode().catch(err=>{
+    const decoded=full()?art:art.decode().catch(err=>{
      if(small||!alive||layout!=='moon')throw err
      art.src=paperURL(id,0)
      return art.decode()
@@ -661,14 +701,12 @@ function huangViewport(host){
    loading=true
    try{
     if(!art.src||art.complete!==false&&!art.naturalWidth)art.src=source
-    const load=loadMounds()
-    await art.decode()
+    const [mount]=await Promise.all([loadMounds(),full()?art:art.decode()])
     if(!alive||layout!=='moon')return
-    paint=paintLayers(id,art,boats,wheel,stand);ready=true;fit();resume()
-    const mount=await load
-    if(!alive||!mount)return
-    cancelAnimationFrame(frame)
-    port=mount(c,art,reduce)
+    if(mount){port=mount(c,art,reduce);c.className='scene-ready'}
+    else paint=paintLayers(id,art,boats,wheel,stand)
+    ready=true
+    if(!port)fit()
     resume()
    }catch(err){
     if(!alive||layout!=='moon')return
@@ -686,29 +724,15 @@ function huangViewport(host){
     const module=loadWind()
     art.decoding='async'
     if(!art.src||art.complete!==false&&!art.naturalWidth)art.src=source
-    // Быстрый рисунок живёт в модуле Тагуна. Если первым пришёл большой лист,
-    // показываем его сразу. Никакой из запросов не задерживает другой.
-    const full=art.decode().then(()=>art)
-    const small=module.then(mount=>mount.preview())
-    const first=await Promise.any([full,small])
+    const [mount]=await Promise.all([module,full()?art:art.decode()])
     if(!alive||layout!=='moon')return
-    if(first!==art){
-     sketch=first
-     full.then(()=>{
-      if(!alive)return
-      sketch=null
-      if(layout==='moon')fit()
-     },()=>console.warn('Тагун. Сохранён лёгкий рисунок'))
-    }
     paint=paintLayers(id,art,boats,wheel,stand)
+    if(mount){
+     wind=mount(box,reduce,()=>{if(ready)render(elapsed)})
+     if(!reduce.matches)wind.enable(!document.hidden)
+    }
     ready=true
     fit();resume()
-    const mount=await module
-    if(!alive||!mount)return
-    wind=mount(box,reduce,()=>render(elapsed))
-    fit();resume()
-    // Вход виден на первом интерактивном кадре, до движения мыши.
-    if(!reduce.matches)wind.draw(elapsed)
    }catch(error){
     if(!alive)return
     wind?.dispose();wind=null
@@ -726,7 +750,7 @@ function huangViewport(host){
    try{
     art.decoding='async'
     if(!art.src||art.complete!==false&&!art.naturalWidth)art.src=source
-    const [mount]=await Promise.all([loadGorge(),art.decode()])
+    const [mount]=await Promise.all([loadGorge(),full()?art:art.decode()])
     if(!alive||layout!=='moon')return
     if(!mount)throw Error('Модуль недоступен')
     gorge=mount(art,box,c,reduce,resume,()=>{if(alive&&ready&&layout==='moon'){render(elapsed);resume()}})
@@ -751,7 +775,7 @@ function huangViewport(host){
     const painted=parts.map(async(img,i)=>{
      img.decoding='async'
      if(!img.src||img.complete&&!img.naturalWidth)img.src=i?'Арт/Ворот.webp':paperURL(id,box.clientWidth)
-     try{await img.decode()}catch(err){
+     try{if(!img.complete||!img.naturalWidth)await img.decode()}catch(err){
       if(!alive||i!==0)throw err
       img.src='Арт/Шахты-864.webp?v=20261226salt13'
       await img.decode()
@@ -760,7 +784,8 @@ function huangViewport(host){
     const inks={image:null}
     detail.decoding='async';detail.fetchPriority='low'
     if(!detail.src||detail.complete&&!detail.naturalWidth)detail.src='Арт/'+(light?'Промысел-600':'Промысел')+'.webp'
-    detail.decode().then(()=>{if(alive){inks.image=detail;inks.refresh?.()}},()=>{})
+    if(detail.complete&&detail.naturalWidth)inks.image=detail
+    else detail.decode().then(()=>{if(alive){inks.image=detail;inks.refresh?.()}},()=>{})
     const [mount]=await Promise.all([loadSalt(),...painted])
     if(!alive||layout!=='moon')return
     if(!mount)throw Error('Модуль недоступен')
@@ -779,27 +804,54 @@ function huangViewport(host){
     console.warn('Цзыгун. Статический вид',err)
    }finally{loading=false}
   }
+  // Один и тот же кадр с момента появления картины до запуска управления лодками.
+  function riverFrame(){
+   const r=c.getBoundingClientRect(),W=r.width,H=r.height,map=view.getBoundingClientRect()
+   const mobile=document.body.hasAttribute('data-sheet')
+   const left=mobile?0:Math.max(0,document.querySelector('#panel').getBoundingClientRect().right-r.left)
+   const hidden=document.body.hasAttribute('data-mini-hidden')
+   const miniLeft=hidden?W:Math.max(W*.55,Math.min(W,map.left-r.left)),miniTop=hidden?H:map.top-r.top
+   const aim=left+(miniLeft-left)*.46
+   // В альбомной ориентации оставляем лицо ниже переключателя. Слева продолжается бумага.
+   const k=Math.max(H/237,Math.min(W/480,Math.max((H-76)/131,W/695)))
+   const short=W>480*k+.01
+   const oy=H-239*k,ox=short?W*.452-240*k:Math.max(W-480*k,Math.min(0,aim-240*k))
+   function draw(p){
+    if(!short)return p.drawImage(art,ox,oy,480*k,240*k)
+    const cut=ox+360*k
+    p.drawImage(art,ox,oy,480*k,240*k)
+    if(ox>0)p.drawImage(art,0,0,art.width*.19,art.height,0,oy,ox+91.2*k,240*k)
+    p.drawImage(art,art.width*.75,0,art.width*.25,art.height,cut,oy,W-cut,240*k)
+   }
+   return {W,H,left,miniLeft,miniTop,k,ox,oy,short,draw}
+  }
   change(layout)
-  function syncArt(){
+  async function syncArt(){
    if(layout!=='moon'||loading||ready)return
    loading=true
-   if(!art.src||art.complete!==false&&!art.naturalWidth)art.src=source
-   if(id==='leshan'){
-    // Две лодки на отдельном листе не задерживают появление горы.
-    boats.fetchPriority='low'
-    boats.src='Арт/слои/leshan.webp'
-    boats.decode().then(()=>{
-     if(!alive||!ready)return
-     paint=paintLayers(id,art,boats,wheel,stand);fit()
-    },()=>{})
-   }
-   art.decode().then(()=>{
-    if(!alive)return
-    paint=paintLayers(id,art,boats,wheel,stand);ready=true
-    if(sheet&&window[sheet[0]])syncSheet()
-    if(!sheetScene){fit();resume()}
-    if(lake)syncLake()
-   }).catch(()=>{if(alive)unavailable()}).finally(()=>{loading=false})
+   try{
+    if(!art.src||art.complete!==false&&!art.naturalWidth)art.src=source
+    const code=sceneCode(id)
+    let sprites
+    if(id==='leshan'){
+     if(!boats.src||boats.complete&&!boats.naturalWidth)boats.src='Арт/слои/leshan.webp'
+     if(!boats.naturalWidth||!boats.complete)sprites=boats.decode().catch(()=>null)
+    }
+    // Для кадрирования нужен код конкретного свитка. Монтируем его до
+    // первой отрисовки, иначе при загрузке модуля уезжает весь пейзаж.
+    const [mount]=await Promise.all([code,full()?art:art.decode(),sprites])
+    if(!alive||layout!=='moon')return
+    if(id==='leshan'&&mount&&boats.naturalWidth){
+     port=mount(c,art,boats,riverFrame);c.className='scene-ready';ready=true
+    }else{
+     paint=paintLayers(id,art,boats,wheel,stand)
+     ready=true;mountScene();fit()
+    }
+    resume()
+   }catch(error){
+    if(!alive||layout!=='moon')return
+    unavailable();console.warn('Не удалось показать панораму',error)
+   }finally{loading=false}
   }
  }
  return {inkSwitch,start,stop,has,width,layout:()=>layout,setLayout:m=>setLayout&&setLayout(m),onChange:f=>{onLayout=f}}
@@ -955,7 +1007,6 @@ function details(g,id,t,still,ox,oy,k,paint){
   g.restore()
   paint.wheel(g,t)
  }else if(id==='qingcheng'){
-  silk(384,418,u=>172-9*u,6,1.05,1.5)
   for(let i=0;i<5;i++)plume(299,153,6,25,i/5)
  }
 }
