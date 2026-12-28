@@ -61,8 +61,8 @@ function lakeStroke(x,y){
  }
 }
 
-// Лэшань. У обеих картин одна сетка 480 × 240, но разные берега.
-// С оригинала берём только лодки, фарватер следует акварели leshan-ink.
+// Фарватер следует акварели leshan-ink на сетке 480 × 240.
+// Отдельный лист содержит два корпуса и отражения от их ватерлиний.
 const riverBank=[[95,215],[162,197],[207,184],[244,173],[284,164],[321,155],[349,148],[374,142],[397,131],[397,111],[414,114],[436,119],[449,124],[456,128],[463,134]]
 window.leshanBoats=function(canvas,art,signal){
  const {min,max,abs,hypot,sin,exp,PI,random}=Math
@@ -82,12 +82,10 @@ window.leshanBoats=function(canvas,art,signal){
   }
   return points.at(-1)[1]
  }
- function cut(x,y,w,h,shape){
+ function cut(x,y,h){
   const c=document.createElement('canvas')
-  c.width=w*4;c.height=h*4
-  const p=c.getContext('2d')
-  p.scale(4,4);p.translate(-x,-y);p.clip(new Path2D(shape))
-  p.drawImage(art,0,0,480,240)
+  c.width=320;c.height=h
+  c.getContext('2d').drawImage(art,x,y,320,h,0,0,320,h)
   return c
  }
  const ships=[{small:false,depth:.66},{small:true,depth:.36}].map(b=>({...b,phase:'free',dir:b.small?1:-1,resume:0}))
@@ -101,31 +99,12 @@ window.leshanBoats=function(canvas,art,signal){
  const free=b=>b.valid&&b.phase==='free'
  function prepare(){
   if(!art?.naturalWidth||art.complete===false)return false
-  ships[0].ink=cut(406,185,20,11,'M406.8 192.4L410.5 192L410.5 189L419 187L420.5 188L421 185L421.8 189L425 187.8L423 191Q413 196 408 194Z')
-  ships[1].ink=cut(435,137,11,7,'M435.5 141.5L437.5 140.6L438.5 139L440 139L442 137.5L443 139L445 138L444 140L439 142.5L436 142.4Z')
-  for(const b of ships)b.reflection=mirror(b)
-  return true
- }
- // У каждого столбца рисунка своя ватерлиния. Отражение начинается на
- // нижнем крае окрашенного борта. Берём сам рисунок даже при открытии
- // с диска, где браузер запрещает читать пиксели холста.
- function mirror({ink,small}){
-  const c=document.createElement('canvas'),p=c.getContext('2d')
-  const w=c.width=160,h=c.height=128
-  const rim=!small?
-   [[.04,.67],[.13,.804],[.25,.84],[.4,.829],[.55,.769],[.7,.67],[.85,.545],[.95,.255]]:
-   [[.045,.64],[.145,.764],[.36,.786],[.57,.685],[.82,.429],[.91,.145]]
-  // Наибольшая плотность у борта, дальше остаются только проблески.
-  for(let i=0;i<w;i++){
-   const u=(i+.5)/w
-   if(u<rim[0][0]||u>rim.at(-1)[0])continue
-   const y=edge(rim,u)*h
-   p.save();p.beginPath();p.rect(i,y-2,1,h);p.clip()
-   p.translate(0,y*1.52-2);p.scale(1,-.52)
-   p.drawImage(ink,0,0,w,h)
-   p.restore()
+  for(const b of ships){
+   const x=b.small?320:0,h=b.small?204:176
+   b.ink=cut(x,0,h)
+   b.reflection=cut(x,204,h)
   }
-  return c
+  return true
  }
  // Правая четверть свитка в низком окне растянута по горизонтали.
  function sourceX(x){
@@ -438,7 +417,7 @@ window.leshanBoats=function(canvas,art,signal){
   for(let i=0;i<n;i++){
    const u=i/n,y=(i+1)/n
    const dx=.62*sin(f*1.8+i*2.7)+.4*sin(f*.57-i*5)
-   g.globalAlpha=strength*(.26+.066*sin(f*.85+i*4.2))*(1-.5*u)*(1-smooth((u-.71)/.27))
+   g.globalAlpha=strength*(.26+.066*sin(f*.85+i*4.2))
    g.drawImage(ink,0,u*ink.height,ink.width,ink.height/n,-r+dx,(u-.5)*h,r*2,h*(y-u)+.16)
   }
   g.restore()
@@ -448,6 +427,7 @@ window.leshanBoats=function(canvas,art,signal){
   g.save();g.translate(b.x,b.y+.6*sin(f))
   g.rotate(.015*sin(f*1.2)+clamp(b.vy*.00038,-.055,.055))
   reflection(g,b,f,h)
+  g.imageSmoothingQuality='high'
   g.drawImage(b.ink,-r,-h/2,2*r,h)
   g.restore()
  }
@@ -592,6 +572,7 @@ window.leshanBoats=function(canvas,art,signal){
    inks.grip(g,attack.face,-abs(headX),headY,-.06+.05*sin(3.2*t)+.18*tug-.23*heel,attack.bow!=null)
    g.restore()
    g.save();g.translate(0,drop);g.rotate(roll)
+   g.imageSmoothingQuality='high'
    g.drawImage(b.ink,-1,small?-.635:-.55,2,small?1.27:1.1)
    g.restore()
    g.save();g.translate(px,py);g.scale(scale,scale)

@@ -17,6 +17,7 @@ const vision=(()=>{
   hailuo:['water',0,.74],leshan:['leshan-ink',0,0.50,true],
   zigong:['zigong-ink',0,0.73,true],qingcheng:['salt',1,.74],tears:['gorge',0,0.67,true]
  }
+ const leshanBoatsURL='Арт/слои/leshan-boats.webp?v=inkboats1'
  const has=id=>Object.hasOwn(scenes,id)
  const width=()=>Math.min(510,Math.max(360,innerWidth*.32))
  let dispose,leaveFrame,layout="scroll",onLayout=null,setLayout=null
@@ -201,7 +202,8 @@ const vision=(()=>{
  // Очередь общая для непрерывного листания. У двух пар мест общий
  // лист, поэтому ключом служит адрес WebP, а не идентификатор места.
  function sheetFor(id){
-  return id==='qingcheng'?['mountQingcheng','Арт/qingcheng.js?v=cranes2']:
+  return id==='emei'?['mountEmei','Арт/emei.js?v=goldpeak5']:
+   id==='qingcheng'?['mountQingcheng','Арт/qingcheng.js?v=flight1']:
    id==='siguniang'?['mountSisters','Арт/sisters.js?v=weather3']:
    id==='hailuo'?['mountHailuo','Арт/hailuo.js?v=city3']:
    id==='gongga'?['mountGongga','Арт/gongga.js?v=rope8']:
@@ -211,7 +213,7 @@ const vision=(()=>{
   const scene=sheetFor(id)
   if(scene)return window[scene[0]]||loadSheet(...scene)
   if(id==='jiuzhaigou')return window.mountLakeMemory||loadSheet('mountLakeMemory','Арт/lake-memory.js?v=lake10')
-  if(id==='leshan')return window.mountLeshan||loadSheet('mountLeshan','Арт/leshan-river.js?v=20261228leshanBoats')
+  if(id==='leshan')return window.mountLeshan||loadSheet('mountLeshan','Арт/leshan-river.js?v=inkboats1')
   return ({chengdu:loadRiver,huanglong:loadHuang,tears:loadGorge,zigong:loadSalt,
    tagong:loadWind,sanxingdui:loadMounds})[id]?.()
  }
@@ -220,7 +222,7 @@ const vision=(()=>{
   // Код ждёт своей очереди без запуска сценария, таймеров и обработчиков.
   sceneCode(id)
   const files=id==='zigong'?['Арт/Ворот.webp','Арт/'+(smallScreen(width,590)?'Промысел-600':'Промысел')+'.webp']:
-   id==='leshan'?['Арт/слои/leshan.webp']:[]
+   id==='leshan'?[leshanBoatsURL]:[]
   for(const src of files){
    if(extras.has(src))continue
    const img=new Image()
@@ -462,7 +464,7 @@ const vision=(()=>{
    g.save();g.translate(ox,oy);g.scale(unit,unit)
    if(!sheetScene||id!=='kangding'&&id!=='gongga')details(g,id,t,still,ox,oy,unit,paint)
    g.restore()
-   if(sheetScene&&(id==='gongga'||id==='qingcheng')){sheetScene.draw(g,t);return}
+   if(sheetScene&&(id==='gongga'||id==='qingcheng'||id==='emei')){sheetScene.draw(g,t);return}
    if(lake){
     memory?.draw(g)
    }else{
@@ -597,7 +599,7 @@ const vision=(()=>{
    for(const img of [art,boats,wheel,detail])release(img)
    sheetScene?.dispose();memory?.dispose();wind?.dispose();gorge?.dispose();port?.dispose();tint();cancelEvent?.();cancelAnimationFrame(frame);observer.disconnect();controls.remove();box.remove();delete document.body.dataset.layout
    reduce.removeEventListener('change',resume);document.removeEventListener('visibilitychange',resume)}
-  const boats=id==='leshan'&&extras.get('Арт/слои/leshan.webp')||new Image()
+  const boats=id==='leshan'&&extras.get(leshanBoatsURL)||new Image()
   const wheel=salt&&extras.get('Арт/Ворот.webp')||new Image(),stand=new Image()
   const detail=salt?extras.get('Арт/'+(smallScreen(box.clientWidth,590)?'Промысел-600':'Промысел')+'.webp')||new Image():null
 
@@ -834,7 +836,7 @@ function huangViewport(host){
     const code=sceneCode(id)
     let sprites
     if(id==='leshan'){
-     if(!boats.src||boats.complete&&!boats.naturalWidth)boats.src='Арт/слои/leshan.webp'
+     if(!boats.src||boats.complete&&!boats.naturalWidth)boats.src=leshanBoatsURL
      if(!boats.naturalWidth||!boats.complete)sprites=boats.decode().catch(()=>null)
     }
     // Для кадрирования нужен код конкретного свитка. Монтируем его до
@@ -977,10 +979,11 @@ function details(g,id,t,still,ox,oy,k,paint){
   for(const [cloud,x,y] of [[paint.west,228,99],[paint.east,415,112],[paint.low,355,214]]){
    cloud(g,x+22*Math.sin(t*.21+y),y+3*Math.sin(t*.35+y),1.1,.87)
   }
-  g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.59*(1-rise)
-  g.fillStyle='#52638a';g.fillRect(0,0,480,240)
+  // Свет охватывает весь видимый склон, включая продолжение под террасой.
+  g.save();g.resetTransform();g.globalCompositeOperation='multiply';g.globalAlpha=.59*(1-rise)
+  g.fillStyle='#52638a';g.fillRect(0,0,still.width,still.height)
   g.globalCompositeOperation='soft-light';g.globalAlpha=.28*rise
-  g.fillStyle='#ffae82';g.fillRect(0,0,480,240);g.restore()
+  g.fillStyle='#ffae82';g.fillRect(0,0,still.width,still.height);g.restore()
  }else if(id==='sanxingdui'){
   for(const [i,x,y] of [[0,282,104],[1,343,124],[2,418,108]]){
    const r=.8+.7*Math.sin(t*1.3-i*2)
@@ -1048,8 +1051,13 @@ function paintLayers(id,art,boats,wheel,stand){
   }
  }
  if(id==='leshan'&&boats.naturalWidth){
-  layers.ferry=cut(406,185,20,11,'M406.8 192.4L410.5 192L410.5 189L419 187L420.5 188L421 185L421.8 189L425 187.8L423 191Q413 196 408 194Z',boats)
-  layers.skiff=cut(435,137,11,7,'M435.5 141.5L437.5 140.6L438.5 139L440 139L442 137.5L443 139L445 138L444 140L439 142.5L436 142.4Z',boats)
+  const hull=(x,w,h)=>(g,X,Y,s=1,opacity=1)=>{
+   g.save();g.globalAlpha*=opacity
+   g.drawImage(boats,x,0,320,h,X-w*s/2,Y-h*w*s/640,w*s,h*w*s/320)
+   g.restore()
+  }
+  layers.ferry=hull(0,20,176)
+  layers.skiff=hull(320,11,204)
  }
  if(id==='tears')layers.fog=cut(55,127,99,36)
  if(id==='emei'){
