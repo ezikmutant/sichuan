@@ -577,6 +577,147 @@ window.zigongWash=function(weak){
  return {erase,contact,release,clear,draw,get marks(){return marks},get tip(){return prev},get flowing(){return drips.length>0}}
 }
 
+// Примерка для росписи по камню. Растим кристаллы поверх следа,
+// не изменяя ни одного зерна в полях воды, сухой соли или потёков.
+window.zigongSaltFlowers=function(){
+ const {min,max,sin,cos,hypot,PI}=Math
+ const clamp=t=>max(0,min(t,1)),ease=t=>(t=clamp(t),t*t*(3-2*t))
+ let clusters=[],previous=null,distance=0,interval=0
+ function clear(){clusters=[];previous=null;distance=0}
+ function bud(x,y,stamp,heading,pressure){
+  // Один локальный источник вариаций на цветок. Поле воды имеет свой.
+  let seed=(x*1437+y*1173+stamp*121)|0
+  const r=(a,b)=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return a+(b-a)*seed/4294967296}
+  const angle=heading+(sin(heading+PI*.5)<0?1:-1)*PI*.5+r(-.37,.37)
+  const family=Math.floor(r(0,3)),scale=r(.78,1.27)*(.78+.46*pressure)
+  const length=r(9,17)*scale
+  const dx=cos(angle)*length,dy=sin(angle)*length
+  const rays=[]
+  function sprout(cx,cy,phase,s){
+   // От розетки расходятся пучки соляных пластинок. Рёбра и сколы
+   // на концах отдельных граней видны через верхние полупрозрачные слои.
+   const count=[7,11,8][family]+Math.floor(r(0,3)),turn=r(-1.3,1.3)
+   const arc=family===1?r(2.42,3.8):PI*2
+   for(let layer=0;layer<3;layer++){
+    const n=count-layer*2
+    for(let i=0;i<n;i++){
+     const a=(family===1?angle-arc*.5:turn)+i*arc/n+r(-.24,.24)+layer*.37
+     const l=s*r(10.3,21.8)*(1-.26*layer)*(family===1?1.26:family===2?.86:1)
+     const w=l*(family===1?r(.066,.155):family===2?r(.21,.41):r(.135,.3))
+     const h=r(-.19,.19)*l,start=phase+.24*layer+r(.01,.36)
+     const facets=Array.from({length:6},()=>[r(.13,.96),r(-.6,.6),r(.3,1.15)])
+     rays.push({cx,cy,a,l,w,h,start,layer,facets})
+    }
+   }
+  }
+  sprout(dx,dy,0,scale)
+  for(const d of [-1,1]){
+   const offset=angle+d*r(1.05,1.64),len=scale*r(12,21)
+   if(r(0,1)<.25)continue
+   sprout(dx*.6+cos(offset)*len,dy*.6+sin(offset)*len,.36,scale*r(.24,.57))
+  }
+  const chips=Array.from({length:41},()=>[r(0,6.28),r(.55,1.42)*scale,r(.14,.74),r(0,1)])
+  // На отдельных лепестках соль откладывается маленькими ступенями.
+  const grains=[]
+  for(let i=0;i<rays.length;i+=3){
+   const {cx,cy,a,l,start}=rays[i]
+   const size=r(.88,2.52)*scale,k=r(.5,.91),v=a+r(-.36,.36)
+   grains.push({x:cx+cos(v)*l*k,y:cy+sin(v)*l*k,size,start:start+k*.48,angle:v+.22})
+  }
+  return {x,y,stamp,dx,dy,rays,chips,grains}
+ }
+ function contact(x,y,t,first,pressure){
+  if(first){previous=null;distance=0;interval=22}
+  const d=previous?hypot(x-previous.x,y-previous.y):0
+  if(previous&&d<.54)return
+  const angle=previous?Math.atan2(y-previous.y,x-previous.x):-.37
+  const start=previous||{x,y}
+  const steps=max(1,Math.ceil(d/6))
+  for(let i=1;i<=steps;i++){
+   distance+=d/steps
+   if(previous&&distance<interval)continue
+   const u=start.x+(x-start.x)*i/steps,v=start.y+(y-start.y)*i/steps
+   if(!clusters.some(c=>hypot(c.x-u,c.y-v)<50)){
+    if(clusters.length===11)clusters.shift()
+    clusters.push(bud(u,v,t,angle,pressure))
+    distance=0;interval=80+22*sin(u*.07+v*.046)
+   }
+  }
+  previous={x,y}
+ }
+ function erase(x0,y0,x1,y1,wide=false){
+  const w=(wide?61:42)+10,h=(wide?47:23)+10
+  const dx=(x1-x0)/w,dy=(y1-y0)/h,span=dx*dx+dy*dy||1
+  const reaches=(x,y)=>{
+   const a=(x-x0)/w,b=(y-y0)/h,k=clamp((a*dx+b*dy)/span)
+   return (a-k*dx)**2+(b-k*dy)**2<=1
+  }
+  clusters=clusters.filter(c=>!reaches(c.x,c.y)&&!reaches(c.x+c.dx,c.y+c.dy))
+ }
+ function draw(g,t,still){
+  if(still){clear();return false}
+  clusters=clusters.filter(c=>t-c.stamp<6.87)
+  for(const c of clusters){
+   const age=t-c.stamp-1.6
+   if(age<=0)continue
+   g.save();g.translate(c.x,c.y)
+   const dry=ease((age-3.49)/1.78),opacity=(1-dry)*ease(age/.74)
+   const reach=ease(age/.77)
+   g.lineCap='round';g.lineJoin='round'
+   g.globalAlpha=opacity;g.strokeStyle='#ebd9b8';g.lineWidth=.9
+   g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(c.dx*.16,c.dy*.77*reach,c.dx*reach,c.dy*reach);g.stroke()
+   for(const {cx,cy,a,l,w,h,start,layer,facets} of c.rays){
+    const u=ease((age-.32-start)/1.32)
+    if(u<.015)continue
+    g.save()
+    g.translate(cx,cy)
+    g.rotate(a)
+    const length=l*u,width=w*Math.sqrt(u),bend=h*u
+    const sparkle=ease((age-start-1.17)/.54)*(1-ease((age-start-1.69)/.55))
+    g.globalAlpha=opacity*min(1,u*2)*(.72+layer*.08)
+    g.fillStyle=layer===0?'#d4dcda97':layer===1?'#fff5dcad':'#fffcedcf'
+    g.strokeStyle='#f9f4e3'
+    g.lineWidth=.42
+    g.beginPath();g.moveTo(0,0)
+    g.lineTo(length*.5,bend*.42-width*.71);g.lineTo(length*.91,bend-width)
+    g.lineTo(length,bend-width*.2);g.lineTo(length*.87,bend+width*.69)
+    g.lineTo(length*.64,bend*.53+width);g.closePath();g.fill();g.stroke()
+    g.fillStyle='#fffbec'
+    g.globalAlpha=opacity*(.36+sparkle*.57)
+    g.beginPath();g.moveTo(0,0);g.lineTo(length*.91,bend-width);g.lineTo(length,bend-width*.2);g.fill()
+    g.strokeStyle='#9f8c72';g.lineWidth=.28
+    g.beginPath();g.moveTo(0,0);g.lineTo(length*.96,bend-width*.23);g.stroke()
+    g.globalAlpha=opacity*(.69+.3*sparkle)
+    for(const [d,z,size] of facets)g.fillRect(d*length,bend*d+z*width,size,size*.84)
+    g.restore()
+   }
+   for(const q of c.grains){
+    const u=ease((age-q.start-1.09)/.65)
+    if(u<.015)continue
+    g.save()
+    g.translate(q.x,q.y);g.rotate(q.angle)
+    const d=q.size*u
+    g.globalAlpha=opacity*u*.83
+    g.fillStyle='#fffbec';g.fillRect(-d,-d,2*d,2*d)
+    g.fillStyle='#aaa69a';g.fillRect(-d*.7,-d*.7,d*1.41,d*1.41)
+    g.fillStyle='#fff9ea';g.fillRect(-d*.6,-d*.6,d,d)
+    g.fillRect(d*.75,d*.84,d,d)
+    g.restore()
+   }
+   for(const [a,s,size,j] of c.chips){
+    const v=ease((age-.45-j*.74)/1.3)
+    const len=s*v*(15+6*j)+dry*11
+    g.globalAlpha=v*opacity*(.59+.24*sin(j*31+age*3.1))
+    g.fillStyle='#fff9e6'
+    g.fillRect(c.dx+cos(a)*len,c.dy+sin(a)*len+dry*4,size*1.72,size*1.37)
+   }
+   g.restore()
+  }
+  return clusters.length>0
+ }
+ return {contact,erase,clear,draw}
+}
+
 // Лён на камне. Складки и нити остаются на своих местах при каждом движении.
 window.zigongCloth=(()=>{
  const shapes=new Map()
@@ -727,6 +868,9 @@ window.zigongStone=function(art,weak=false){
   }
   return rock
  }
+ // Соляной цвет включаем только в отдельной примерке.
+ const flowers=typeof location!=='undefined'&&new URLSearchParams(location.search).get('saltFlowers')==='1'
+  ?window.zigongSaltFlowers():null
  let fluid,demo=false,auto=null,home=null,drag=null,beckon=null
  const rest={x:83,y:301}
  const isCloth=(x,y)=>Math.abs(x-rest.x)<56&&Math.abs(y-rest.y)<36
@@ -737,7 +881,7 @@ window.zigongStone=function(art,weak=false){
  }
  function start(now,reduced){
   if(!fluid)fluid=window.zigongWash(weak)
-  fluid.clear();auto=home=drag=beckon=null;demo=true
+  flowers?.clear();fluid.clear();auto=home=drag=beckon=null;demo=true
   for(let i=0;i<=65;i++){
    const u=i/65,a=u*5.45
    fluid.contact(258+cos(a-1)*a*16,152+sin(a-1)*a*11,now-(reduced?8:3.33-u*3.1),!i,.32+.33*u,i*35)
@@ -747,12 +891,14 @@ window.zigongStone=function(art,weak=false){
  function contact(x,y,now,first=false,pressure=.5,stamp=now*1000){
   if(first){if(demo)fluid.clear();demo=false;auto=home=beckon=null}
   fluid.contact(x,y,now,first,pressure,stamp)
+  flowers?.contact(x,y,now,first,pressure)
  }
  function rub(x,y){
   auto=beckon=home=null;demo=false
   const p=drag||rest
   drag={x:max(29,min(x,521)),y:max(24,min(y,317))}
   fluid.erase(p.x,p.y,drag.x,drag.y)
+  flowers?.erase(p.x,p.y,drag.x,drag.y)
  }
  function wash(now){
   fluid.release();drag=beckon=home=null;demo=false
@@ -766,9 +912,9 @@ window.zigongStone=function(art,weak=false){
    const x=45+460*ease(i%2?1-k:k),y=282-75*i-75*ease((k-.84)/.16)*(i<3?1:0)+6*sin(PI*k)
    rag={x,y};push=.92
    const p=auto.from
-   if(!reduced)fluid.erase(p.x,p.y,x,y,true)
+   if(!reduced){fluid.erase(p.x,p.y,x,y,true);flowers?.erase(p.x,p.y,x,y,true)}
    auto.from=rag
-   if(u===1){fluid.clear();auto=null;home={at:t,...rag}}
+   if(u===1){flowers?.clear();fluid.clear();auto=null;home={at:t,...rag}}
   }
   if(home){
    const v=reduced?1:ease((t-home.at)/.46)
@@ -784,13 +930,14 @@ window.zigongStone=function(art,weak=false){
   g.save();g.drawImage(stone(),0,0,550,350)
   g.save();g.clip(face)
   const active=fluid.draw(g,t,reduced,held)
+  const blooming=flowers?.draw(g,t,reduced)
   g.restore()
   const last=fluid.tip
   if(held&&last)pen(g,last.x,last.y,127,-.86)
   else pen(g,389-L*17,283-L*9,150,-.87+.116*L)
   window.zigongCloth(g,rag.x,rag.y,.12-.25*push,push)
   g.restore()
-  return active||!!(auto||home||drag)||beckon!==null
+  return active||blooming||!!(auto||home||drag)||beckon!==null
  }
  function release(t){
   if(drag){home={...drag,at:t};drag=null}

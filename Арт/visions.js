@@ -13,11 +13,12 @@ const vision=(()=>{
   sanxingdui:['mounds',0,.69,true],huanglong:['Хребет',0,.57,true],
   jiuzhaigou:['dawn',0,679/960],emei:['emei',0,0.68,true],
   siguniang:['snow',0,.66],gongga:['snow',1,.67],
-  tagong:['tibet',0,.727],yading:['tibet',1,.68],
+  tagong:['tibet',0,.727],yading:['yading-views',0,.5,true],
   hailuo:['water',0,.74],leshan:['leshan-ink',0,0.50,true],
   zigong:['zigong-ink',0,0.73,true],qingcheng:['salt',1,.74],tears:['gorge',0,0.67,true]
  }
  const leshanBoatsURL='Арт/слои/leshan-boats.webp?v=inkboats1'
+ const yadingPinesURL='Арт/слои/yading-pines.webp?v=1',yadingDeskURL='Арт/слои/yading-desk.webp?v=1'
  const has=id=>Object.hasOwn(scenes,id)
  const width=()=>Math.min(510,Math.max(360,innerWidth*.32))
  let dispose,leaveFrame,layout="scroll",onLayout=null,setLayout=null
@@ -110,7 +111,7 @@ const vision=(()=>{
   if(window.mountZigong)return Promise.resolve(window.mountZigong)
   if(!saltScript)saltScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/zigong.js?v=20261226salt13'
+   script.src='Арт/zigong.js?v=20261228salt14'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountZigong)saltScript=null
@@ -199,10 +200,11 @@ const vision=(()=>{
   }))
   return modules.get(name)
  }
- // Очередь общая для непрерывного листания. У двух пар мест общий
+ // Очередь общая для непрерывного листания. У двух горных панорам общий
  // лист, поэтому ключом служит адрес WebP, а не идентификатор места.
  function sheetFor(id){
-  return id==='emei'?['mountEmei','Арт/emei.js?v=goldpeak5']:
+  return id==='yading'?['mountYading','Арт/yading-ink.js?v=lake4']:
+   id==='emei'?['mountEmei','Арт/emei.js?v=goldpeak5']:
    id==='qingcheng'?['mountQingcheng','Арт/qingcheng.js?v=flight1']:
    id==='siguniang'?['mountSisters','Арт/sisters.js?v=weather3']:
    id==='hailuo'?['mountHailuo','Арт/hailuo.js?v=city3']:
@@ -218,16 +220,24 @@ const vision=(()=>{
    tagong:loadWind,sanxingdui:loadMounds})[id]?.()
  }
  const prepared=new Map(),extras=new Map()
+ function extraImage(src,priority){
+  let img=extras.get(src)
+  if(!img||img.complete&&!img.naturalWidth){
+   img=new Image()
+   img.fetchPriority=priority;img.decoding='async';extras.set(src,img)
+   img.src=src
+  }else if(priority==='high')img.fetchPriority='high'
+  return img
+ }
  function primeScene(id,width){
   // Код ждёт своей очереди без запуска сценария, таймеров и обработчиков.
   sceneCode(id)
   const files=id==='zigong'?['Арт/Ворот.webp','Арт/'+(smallScreen(width,590)?'Промысел-600':'Промысел')+'.webp']:
-   id==='leshan'?[leshanBoatsURL]:[]
+   id==='leshan'?[leshanBoatsURL]:id==='yading'?[yadingPinesURL,yadingDeskURL]:[]
   for(const src of files){
    if(extras.has(src))continue
-   const img=new Image()
-   img.fetchPriority='low';img.decoding='async';extras.set(src,img)
-   img.src=src;img.decode().catch(()=>{if(extras.get(src)===img)extras.delete(src)})
+   const img=extraImage(src,'low')
+   img.decode().catch(()=>{if(extras.get(src)===img)extras.delete(src)})
   }
  }
  let ahead=null,pump=null,lastPlace=-1
@@ -239,7 +249,7 @@ const vision=(()=>{
  function paperURL(id,w){
   if(id==='chengdu')return 'Арт/Река.webp?v=20261222chengdu9'
   if(id==='huanglong')return 'Арт/'+(smallScreen(w,600)?'Хребет-1152':'Хребет')+'.webp?v=20261222huang12'
-  if(id==='zigong')return 'Арт/'+(smallScreen(w,590)?'Шахты-864':'Шахты')+'.webp?v=20261226salt13'
+  if(id==='zigong')return 'Арт/'+(smallScreen(w,590)?'Шахты-864':'Шахты')+'.webp?v=20261228salt14'
   return sheetURL(id)
  }
  function release(img){
@@ -304,12 +314,12 @@ const vision=(()=>{
   const tears=id==='tears'
   const tagong=id==='tagong'
   const sheet=sheetFor(id)
-  let gorge=null,wind=null
+  let gorge=null,wind=null,yadingLayers
   let memory=null,sheetScene=null,port=null,loading=false
   function mountScene(){
    if(!alive||!ready||layout!=='moon')return
    if(sheet&&!sheetScene&&window[sheet[0]]){
-    sheetScene=window[sheet[0]](box,art,reduce,()=>{if(alive&&sheetScene&&layout==='moon')render(elapsed)},c)
+    sheetScene=window[sheet[0]](box,art,reduce,()=>{if(alive&&sheetScene&&layout==='moon')render(elapsed)},c,yadingLayers)
    }
    if(lake&&!memory&&window.mountLakeMemory){
     memory=window.mountLakeMemory(box,art,reduce,()=>{if(alive&&ready)render(elapsed)},c)
@@ -464,7 +474,7 @@ const vision=(()=>{
    g.save();g.translate(ox,oy);g.scale(unit,unit)
    if(!sheetScene||id!=='kangding'&&id!=='gongga')details(g,id,t,still,ox,oy,unit,paint)
    g.restore()
-   if(sheetScene&&(id==='gongga'||id==='qingcheng'||id==='emei')){sheetScene.draw(g,t);return}
+   if(sheetScene&&(id==='gongga'||id==='qingcheng'||id==='emei'||id==='yading')){sheetScene.draw(g,t);return}
    if(lake){
     memory?.draw(g)
    }else{
@@ -779,7 +789,7 @@ function huangViewport(host){
      if(!img.src||img.complete&&!img.naturalWidth)img.src=i?'Арт/Ворот.webp':paperURL(id,box.clientWidth)
      try{if(!img.complete||!img.naturalWidth)await img.decode()}catch(err){
       if(!alive||i!==0)throw err
-      img.src='Арт/Шахты-864.webp?v=20261226salt13'
+      img.src='Арт/Шахты-864.webp?v=20261228salt14'
       await img.decode()
      }
     })
@@ -839,19 +849,34 @@ function huangViewport(host){
      if(!boats.src||boats.complete&&!boats.naturalWidth)boats.src=leshanBoatsURL
      if(!boats.naturalWidth||!boats.complete)sprites=boats.decode().catch(()=>null)
     }
+    if(id==='yading'){
+     // Обход начинается на самой панораме. Первый кадр уже содержит
+     // ближние планы, и при касании больше ничего догружать не нужно.
+     yadingLayers={pines:extraImage(yadingPinesURL,'high'),desk:extraImage(yadingDeskURL,'high')}
+     const pending=Object.values(yadingLayers).filter(img=>!img.complete||!img.naturalWidth)
+     if(pending.length)sprites=Promise.all(pending.map(img=>img.decode()))
+    }
     // Для кадрирования нужен код конкретного свитка. Монтируем его до
     // первой отрисовки, иначе при загрузке модуля уезжает весь пейзаж.
     const [mount]=await Promise.all([code,full()?art:art.decode(),sprites])
     if(!alive||layout!=='moon')return
+    // Без обработчика три вида одного листа попали бы на экран одновременно.
+    if(id==='yading'&&!mount)throw Error('Не загружен свиток Ядина')
     if(id==='leshan'&&mount&&boats.naturalWidth){
      port=mount(c,art,boats,riverFrame);c.className='scene-ready';ready=true
     }else{
      paint=paintLayers(id,art,boats,wheel,stand)
-     ready=true;mountScene();fit()
+     ready=true;mountScene()
+     if(id==='yading'&&!sheetScene)throw Error('Не удалось подготовить свиток Ядина')
+     fit()
     }
     resume()
    }catch(error){
     if(!alive||layout!=='moon')return
+    if(id==='yading'){
+     ready=false;sheetScene?.dispose();sheetScene=null
+     c.classList.remove('scene-ready')
+    }
     unavailable();console.warn('Не удалось показать панораму',error)
    }finally{loading=false}
   }
