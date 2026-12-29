@@ -492,15 +492,25 @@ const vision=(()=>{
   const edges=stops[layout==='moon'?1:0].slice(),velocity=[0,0]
   let raf=0,last=0,target=edges
   const soft=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
-  const pigment=ctx.createLinearGradient(0,0,9,112)
-  pigment.addColorStop(0,'#912f38');pigment.addColorStop(.4,'#701323');pigment.addColorStop(.87,'#611021');pigment.addColorStop(1,'#832336')
+  const pigment=ctx?.createLinearGradient(0,0,9,112)
+  pigment?.addColorStop(0,'#912f38');pigment?.addColorStop(.4,'#701323');pigment?.addColorStop(.87,'#611021');pigment?.addColorStop(1,'#832336')
   const rows=Array.from({length:113},(_,y)=>[
    Math.sin(y*.08)+.53*Math.cos(y*.21)+.22*Math.sin(y*.52)+.12*Math.sin(y*2.7),
    Math.sin(y*.11+1)+.47*Math.sin(y*.18)+.21*Math.sin(y*.65)+.16*Math.cos(y*2.1)])
-  function drawInk(){
+  // Пока тушь неподвижна, под непрозрачной частью мазка остаётся цвет
+  // в той же маске. Он виден даже при очистке холста без contextrestored.
+  function backing(){
+   const left=Math.max(0,edges[0]+6),right=Math.min(560,edges[1]-6)
+   const span=right-left
+   sheet.style.background='linear-gradient(175deg,#912f38,#701323 40%,#611021 87%,#832336) '+
+    (span<560?100*left/(560-span):0)+'% center / '+(100*span/560)+'% 100% no-repeat'
+  }
+  function drawInk(moving=false){
    const [l,r]=edges
-   ctx.clearRect(0,0,560,112)
-   for(let layer=0;layer<4;layer++){
+   if(moving&&ctx&&!ctx.isContextLost?.())sheet.style.background=''
+   else backing()
+   ctx?.clearRect(0,0,560,112)
+   for(let layer=0;ctx&&layer<4;layer++){
     const bleed=[16,8,3,0][layer]
     ctx.globalAlpha=[.13,.24,.46,1][layer];ctx.fillStyle=pigment
     ctx.beginPath()
@@ -538,9 +548,11 @@ const vision=(()=>{
     if(Math.abs(edges[i]-target[i])>.12||Math.abs(velocity[i])>1)moving=true
    }
    if(!moving){edges.splice(0,2,...target);velocity.fill(0)}
-   drawInk()
+   drawInk(moving)
    raf=moving?requestAnimationFrame(advance):0
   }
+  sheet.addEventListener('contextlost',backing)
+  sheet.addEventListener('contextrestored',()=>drawInk(!!raf))
   drawInk()
   return mode=>{
    if(!mode){cancelAnimationFrame(raf);raf=0;return}
@@ -587,7 +599,7 @@ const vision=(()=>{
   if(window.mountGorge)return Promise.resolve(window.mountGorge)
   if(!gorgeScript)gorgeScript=new Promise(resolve=>{
    const script=document.createElement('script')
-   script.src='Арт/gorge.js?v=20261226path12'
+   script.src='Арт/gorge.js?v=20261229path13'
    script.onload=script.onerror=()=>{
     script.remove()
     if(!window.mountGorge)gorgeScript=null
@@ -794,6 +806,10 @@ const vision=(()=>{
   const river=id==='kangding'&&(document.body.hasAttribute('data-sheet')||matchMedia('(pointer:coarse)').matches)
   const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:river})
   const still=document.createElement('canvas'),ctx=still.getContext('2d')
+  // Сброс видеоадаптера во время игры может стереть и фон за ней.
+  if(tears)for(const layer of [c,still])layer.addEventListener?.('contextrestored',()=>{
+   if(alive&&ready&&layout==='moon'){fit();resume()}
+  })
   box.append(c)
   let firstPaint=true,waited=false
   // Пока ждём сеть, на странице нет прошлого рисунка. Если код не успел
