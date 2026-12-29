@@ -648,7 +648,7 @@ function drawMonastery(g,image,W,H,t,reduced){
 }
 
 // Плёс, край мокрой дороги и отражение в координатах одной картины.
-function trailPainter(f,art,shore,ratio){
+function trailPainter(f,art,shore,ratio,onRestore){
  const {w,h,mid,x0,sx,sy,bottom,where}=f
  const {sin,cos,PI}=Math,tau=PI*2
  const clamp=x=>Math.max(0,Math.min(1,x))
@@ -656,10 +656,17 @@ function trailPainter(f,art,shore,ratio){
  const seed=i=>{const x=sin(71.71*i+5.25)*3861.8;return x-Math.floor(x)}
  const sw=sx*1536
  const px=Math.min(1.25,ratio)
+ const layers=[]
  function sheet(W,H,scale=px){
   const c=document.createElement('canvas')
   c.width=Math.round(W*scale);c.height=Math.round(H*scale)
   const q=c.getContext('2d')
+  // Сброс очищает пиксели и возвращает textAlign к "start". На этих слоях
+  // нет текста, так что по метке замечаем тихий сброс даже при масштабе 1:1
+  // без чтения пикселей с видеокарты на каждом кадре.
+  q.textAlign='center'
+  layers.push(q)
+  if(onRestore)c.addEventListener?.('contextrestored',()=>onRestore(paint))
   q.scale(c.width/W,c.height/H)
   return [c,q]
  }
@@ -1156,6 +1163,7 @@ function trailPainter(f,art,shore,ratio){
   }
   g.restore()
  }
+ paint.intact=()=>layers.every(q=>q.textAlign==='center'&&!q.isContextLost?.())
  return paint
 }
 
@@ -1196,6 +1204,22 @@ function mountTrail(trigger,reduce,refresh,landscape){
  const bankIndex=(w,h)=>w<h*.91?3:2
  let currentBank=bankIndex(innerWidth,innerHeight)
  let alive=true,visited=false,game=null,last=0,f,paint,ratio,active=null,shown=false,keys=false,animation=null,value=-1
+ // Игра хранит пройденный путь отдельно от рисунка. После сброса меняем
+ // только холсты, даже если окно осталось того же размера.
+ let lost=false
+ function restoreLayers(previous){
+  if(!alive||!game||lost||previous!==paint)return
+  paint=null
+  refresh()
+ }
+ c.addEventListener?.('contextlost',()=>{
+  lost=true;active=null;game?.cancel();paint=null
+  c.style.visibility='hidden'
+ },opt)
+ c.addEventListener?.('contextrestored',()=>{
+  lost=false;paint=null;c.style.visibility=''
+  if(game)refresh()
+ },opt)
  // Миниатюры уже в том же ответе, что и панорама. Крупные изображения декодируем заблаговременно.
  function prepare(){
   const light=innerWidth<600||navigator.deviceMemory<=4||navigator.connection?.saveData||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)
@@ -1222,25 +1246,29 @@ function mountTrail(trigger,reduce,refresh,landscape){
   }
  }
  function update(){
-  if(!game)return
+  if(!game||lost)return
   const w=root.clientWidth,h=root.clientHeight
   if(!w||!h)return
   if(!f||f.w!==w||f.h!==h){
    ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(1270000/(w*h)))
    c.width=Math.round(w*ratio);c.height=Math.round(h*ratio)
-   g.setTransform(c.width/w,0,0,c.height/h,0,0)
    f=road.frame(w,h);paint=null
    currentBank=bankIndex(w,h);data[currentBank].load()
    game.cancel();active=null
   }
-  if(!paint&&data[0].image&&data[currentBank].image)paint=trailPainter(f,data[0].image,data[currentBank].image,ratio)
+  if(!paint&&data[0].image&&data[currentBank].image)paint=trailPainter(f,data[0].image,data[currentBank].image,ratio,restoreLayers)
  }
  const resize=new ResizeObserver(()=>{if(game){update();refresh()}})
  resize.observe(root)
  function frame(t){
   if(!game)return
+  if(lost||g.isContextLost?.()){last=t;return}
+  if(paint&&!paint.intact())paint=null
   if(!f||!paint)update()
   if(!f)return
+  // Касания заданы в CSS-пикселях. Возвращаем этот масштаб и после
+  // сброса матрицы без события изменения размера.
+  g.setTransform(c.width/f.w,0,0,c.height/f.h,0,0)
   const dt=Math.max(0,Math.min(.11,t-last));last=t
   game.tick(dt,reduce.matches)
   const s=game.snapshot()
@@ -1305,7 +1333,7 @@ function mountTrail(trigger,reduce,refresh,landscape){
  }
  const point=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*f.w/r.width,(e.clientY-r.top)*f.h/r.height]}
  c.onpointerdown=e=>{
-  if(!game||!f||!e.isPrimary||e.button!==0||shown)return
+  if(!game||lost||!f||!e.isPrimary||e.button!==0||shown)return
   e.preventDefault();keys=false;active=e.pointerId;c.setPointerCapture(active)
   game.down(f,...point(e));if(reduce.matches)frame(last)
  }
@@ -1323,7 +1351,7 @@ function mountTrail(trigger,reduce,refresh,landscape){
  document.addEventListener('keydown',e=>{
   if(!game||body.hasAttribute('data-page')||document.querySelector('dialog[open]'))return
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();keys=true;close()}
-  else if(['ArrowRight','ArrowUp','ArrowLeft'].includes(e.key)&&!shown){
+  else if(['ArrowRight','ArrowUp','ArrowLeft'].includes(e.key)&&!shown&&!lost){
    e.preventDefault();e.stopPropagation();keys=true;if(e.repeat&&game.snapshot().gust>=0)return;game.step(e.key);if(reduce.matches)frame(last)
   }
  },{capture:true,...opt})
